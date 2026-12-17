@@ -1,123 +1,1714 @@
-<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON DRIFT CITY</title><style>
-*{box-sizing:border-box;margin:0}body{background:#07080d;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
-#wrap{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}
-.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
-.card{background:rgba(10,12,20,.62);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 14px;backdrop-filter:blur(8px)}
-h1{font-size:18px;letter-spacing:.12em}small{opacity:.75}.big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
-#msg{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:clamp(22px,5vw,44px);font-weight:900;letter-spacing:.08em;text-shadow:0 4px 30px #000;opacity:0;transition:.3s;pointer-events:none;text-align:center}
-#stick{position:absolute;left:22px;bottom:24px;width:118px;height:118px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff14}
-#knob{position:absolute;left:39px;top:39px;width:40px;height:40px;border-radius:50%;background:#fff}
-.btns{position:absolute;right:20px;bottom:24px;display:flex;gap:10px}button{width:68px;height:68px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff22;color:#fff;font-weight:800}
-button:active{background:#ff2e88}
-#help{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.8;white-space:nowrap}
-@media(max-width:640px){#help{display:none}h1{font-size:14px}}
-</style></head><body><div id="wrap"><canvas id="c"></canvas>
-<div class="hud"><div class="card"><h1>NEON DRIFT CITY</h1><small>自由に走って、コインを集めて、警察から逃げ切れ</small></div>
-<div class="card" style="text-align:right"><div class="big"><span id="score">0</span> <small>pts</small></div><small>★ <span id="stars">0</span>　速度 <span id="speed">0</span> km/h　ベスト <span id="best">0</span></small></div></div>
-<div id="msg"></div><div id="stick"><div id="knob"></div></div>
-<div class="btns"><button id="brake">BRAKE</button><button id="boost">BOOST</button></div>
-<a href="index.html" style="position:absolute;left:14px;bottom:14px;color:#fff;opacity:.85;font-size:13px">← ゲーム一覧</a><div id="help">WASD / 矢印キー：運転　Shift：ブースト　Space：ドリフト　R：リスポーン</div></div>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NEON DRIFT CITY</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:#07080d;color:#fff;overflow:hidden;touch-action:none;
+    font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    height:100dvh;position:fixed;inset:0;
+  }
+  #wrap{position:fixed;inset:0}
+  canvas{width:100%;height:100%;display:block}
+
+  /* ---------- HUD (freegameui風: パネル / ゲージ / バッジ) ---------- */
+  .hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}
+  body[data-state="playing"] .hud,body[data-state="paused"] .hud,body[data-state="over"] .hud{opacity:1}
+  .panel{
+    background:linear-gradient(160deg,rgba(16,20,38,.78),rgba(8,10,20,.66));
+    border:1px solid rgba(0,229,255,.28);border-radius:16px;
+    box-shadow:0 6px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    padding:9px 13px;
+  }
+  #scorePanel{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));min-width:158px}
+  #scorePanel .label{font-size:10px;letter-spacing:.22em;color:#8be9ff;font-weight:700}
+  #score{font-size:30px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(255,46,136,.65)}
+  #score small{font-size:12px;opacity:.7;font-weight:700}
+  #subStats{font-size:11.5px;opacity:.88;font-variant-numeric:tabular-nums;display:flex;gap:10px;align-items:center}
+  #comboBadge{
+    display:inline-block;background:linear-gradient(90deg,#ff2e88,#ff9100);color:#fff;
+    font-weight:900;font-size:12px;border-radius:999px;padding:2px 9px;
+    box-shadow:0 0 12px rgba(255,46,136,.7);transform-origin:left center;transition:transform .12s;
+  }
+  .gauge{height:8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:7px;border:1px solid rgba(255,255,255,.12)}
+  .gauge>i{display:block;height:100%;width:50%;border-radius:99px;transition:width .12s linear}
+  #boostBar{background:linear-gradient(90deg,#00e5ff,#7c4dff);box-shadow:0 0 10px #00e5ff}
+  .gaugeLabel{font-size:9.5px;letter-spacing:.18em;opacity:.75;font-weight:700;margin-top:6px}
+
+  #wantedPanel{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;padding:7px 16px 9px}
+  #stars{font-size:21px;letter-spacing:.14em;color:#ffe600;text-shadow:0 0 12px rgba(255,230,0,.8);line-height:1.1}
+  #stars .off{color:rgba(255,255,255,.22);text-shadow:none}
+  #bustWrap{width:150px;margin:5px auto 0;opacity:0;transition:opacity .2s}
+  #bustWrap.on{opacity:1}
+  #bustWrap .gauge{margin-top:2px;height:10px;border-color:rgba(255,23,68,.6)}
+  #bustBar{background:linear-gradient(90deg,#ff9100,#ff1744);box-shadow:0 0 12px #ff1744;width:0%}
+  #bustLabel{font-size:10px;font-weight:900;letter-spacing:.2em;color:#ff8a80}
+
+  #missionPanel{position:absolute;top:calc(128px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));max-width:230px;padding:8px 12px}
+  #missionPanel .label{font-size:9.5px;letter-spacing:.22em;color:#ffe600;font-weight:800}
+  #missionLabel{font-size:13.5px;font-weight:800;margin-top:1px}
+  #missionBar{background:linear-gradient(90deg,#ffe600,#ff9100);box-shadow:0 0 10px rgba(255,230,0,.7);width:0%}
+  #missionProg{font-size:11px;opacity:.85;font-variant-numeric:tabular-nums}
+
+  .iconBtns{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+  .iconBtn{
+    width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.25);
+    background:rgba(10,12,22,.66);color:#fff;font-size:19px;cursor:pointer;
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  }
+  .iconBtn:active{transform:scale(.92)}
+
+  #msg{
+    position:absolute;left:50%;top:21%;transform:translateX(-50%);text-align:center;
+    font-size:clamp(26px,6vw,48px);font-weight:900;letter-spacing:.06em;pointer-events:none;
+    text-shadow:0 0 22px rgba(255,46,136,.9),0 4px 26px #000;opacity:0;white-space:nowrap;
+  }
+  #msg.pop{animation:msgPop 1.7s cubic-bezier(.16,1.4,.3,1) forwards}
+  @keyframes msgPop{
+    0%{opacity:0;transform:translateX(-50%) scale(.5)}
+    14%{opacity:1;transform:translateX(-50%) scale(1.12)}
+    24%{transform:translateX(-50%) scale(1)}
+    78%{opacity:1}
+    100%{opacity:0;transform:translateX(-50%) translateY(-14px) scale(1)}
+  }
+  #toast{
+    position:absolute;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);
+    background:linear-gradient(90deg,rgba(255,145,0,.92),rgba(255,46,136,.92));
+    border-radius:999px;padding:7px 18px;font-weight:900;font-size:14px;pointer-events:none;
+    opacity:0;box-shadow:0 6px 22px rgba(0,0,0,.5);white-space:nowrap;
+  }
+  #toast.pop{animation:toastPop 2.4s cubic-bezier(.16,1.4,.3,1) forwards}
+  @keyframes toastPop{
+    0%{opacity:0;transform:translateX(-50%) translateY(-16px) scale(.8)}
+    12%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.05)}
+    20%{transform:translateX(-50%) scale(1)}
+    82%{opacity:1}
+    100%{opacity:0;transform:translateX(-50%) translateY(-10px)}
+  }
+
+  /* ---------- フローティングスティック ---------- */
+  #stickBase{
+    position:absolute;width:132px;height:132px;border-radius:50%;pointer-events:none;
+    border:2px solid rgba(0,229,255,.55);background:radial-gradient(circle,rgba(0,229,255,.06) 0 55%,rgba(0,229,255,.16) 100%);
+    box-shadow:0 0 24px rgba(0,229,255,.35),inset 0 0 24px rgba(0,229,255,.18);
+    transform:translate(-50%,-50%);opacity:0;transition:opacity .15s;z-index:5;
+  }
+  #stickBase.on{opacity:1}
+  #stickKnob{
+    position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,#9be7ff 55%,#00b8d9);
+    box-shadow:0 4px 16px rgba(0,0,0,.55),0 0 18px rgba(0,229,255,.8);
+    transform:translate(-50%,-50%);
+  }
+  #stickHint{
+    position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(34px + env(safe-area-inset-bottom));
+    width:118px;height:118px;border-radius:50%;pointer-events:none;z-index:4;
+    border:2px dashed rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;
+    text-align:center;font-size:11.5px;font-weight:800;line-height:1.5;color:rgba(255,255,255,.85);
+    background:rgba(255,255,255,.05);opacity:0;transition:opacity .3s;
+    animation:hintPulse 1.6s ease-in-out infinite;
+  }
+  body[data-state="playing"] #stickHint.show{opacity:1}
+  @keyframes hintPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
+  /* ---------- アクションボタン（右手親指） ---------- */
+  .btns{
+    position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));
+    display:flex;align-items:flex-end;gap:12px;z-index:6;opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  body[data-state="playing"] .btns{opacity:1;pointer-events:auto}
+  .actBtn{
+    border-radius:50%;border:2px solid rgba(255,255,255,.4);color:#fff;cursor:pointer;
+    font-weight:900;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.28),rgba(255,255,255,.07) 65%);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    box-shadow:0 6px 20px rgba(0,0,0,.5);touch-action:none;
+  }
+  .actBtn .ico{font-size:23px;line-height:1}
+  .actBtn .txt{font-size:11px;letter-spacing:.06em}
+  #btnBrake{width:78px;height:78px;border-color:rgba(255,82,82,.75)}
+  #btnDrift{width:86px;height:86px;border-color:rgba(255,230,0,.75);margin-bottom:34px}
+  #btnBoost{width:98px;height:98px;border-color:rgba(0,229,255,.85)}
+  .actBtn.on{transform:scale(.9)}
+  #btnBrake.on{background:radial-gradient(circle at 35% 28%,#ff8a80,#d50000 70%);box-shadow:0 0 26px rgba(255,23,68,.9)}
+  #btnDrift.on{background:radial-gradient(circle at 35% 28%,#ffff8d,#ff9100 72%);color:#3e2723;box-shadow:0 0 26px rgba(255,200,0,.9)}
+  #btnBoost.on{background:radial-gradient(circle at 35% 28%,#84ffff,#2979ff 72%);box-shadow:0 0 30px rgba(0,229,255,.95)}
+
+  #backLink{
+    position:absolute;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));
+    color:rgba(255,255,255,.75);font-size:12.5px;text-decoration:none;z-index:6;
+    background:rgba(8,10,18,.5);padding:5px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+  }
+  #help{
+    position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+    font-size:12px;opacity:.75;white-space:nowrap;pointer-events:none;text-shadow:0 2px 8px #000;
+  }
+
+  /* ---------- オーバーレイ（スタート / リザルト / ポーズ） ---------- */
+  .overlay{
+    position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 38%,rgba(20,10,44,.42),rgba(4,5,12,.82) 78%);
+    padding:18px;transition:opacity .35s;
+  }
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .sheet{
+    width:min(520px,94vw);max-height:92dvh;overflow:auto;text-align:center;
+    background:linear-gradient(165deg,rgba(22,26,52,.92),rgba(9,11,24,.94));
+    border:1px solid rgba(0,229,255,.35);border-radius:26px;padding:30px 26px 24px;
+    box-shadow:0 24px 70px rgba(0,0,0,.7),0 0 44px rgba(255,46,136,.22),inset 0 1px 0 rgba(255,255,255,.1);
+  }
+  .overlay:not(.hidden) .sheet{animation:sheetIn .55s cubic-bezier(.16,1.35,.3,1)}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}
+  .gameTitle{
+    font-size:clamp(34px,8.5vw,54px);font-weight:900;letter-spacing:.04em;line-height:1.08;
+    background:linear-gradient(92deg,#00e5ff 5%,#ff2e88 55%,#ffe600 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(255,46,136,.45));
+  }
+  .tagline{margin-top:8px;font-size:14.5px;opacity:.92;line-height:1.65}
+  .howto{
+    margin:18px auto 4px;text-align:left;font-size:13.5px;line-height:1.5;
+    background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;padding:13px 16px;display:grid;gap:8px;
+  }
+  .howto b{color:#8be9ff}
+  .bigBtn{
+    margin-top:20px;width:100%;padding:17px;border:none;border-radius:18px;cursor:pointer;
+    font-size:20px;font-weight:900;letter-spacing:.1em;color:#fff;font-family:inherit;
+    background:linear-gradient(92deg,#ff2e88,#ff9100);
+    box-shadow:0 10px 30px rgba(255,46,136,.5),inset 0 1px 0 rgba(255,255,255,.4);
+    animation:btnPulse 1.5s ease-in-out infinite;
+  }
+  .bigBtn:active{transform:scale(.96)}
+  @keyframes btnPulse{0%,100%{box-shadow:0 10px 30px rgba(255,46,136,.45)}50%{box-shadow:0 10px 42px rgba(255,145,0,.75)}}
+  .subBtn{
+    margin-top:11px;width:100%;padding:13px;border-radius:15px;cursor:pointer;
+    font-size:15px;font-weight:800;color:#fff;font-family:inherit;
+    background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.28);
+  }
+  .subBtn:active{transform:scale(.97);background:rgba(0,229,255,.25)}
+  .bestLine{margin-top:14px;font-size:13px;opacity:.85}
+  .bestLine b{color:#ffe600;font-variant-numeric:tabular-nums}
+  .sheet .back{display:inline-block;margin-top:16px;color:rgba(255,255,255,.8);font-size:13px}
+
+  #resultTitle{font-size:clamp(30px,7.5vw,44px);font-weight:900;letter-spacing:.08em;color:#ff5252;text-shadow:0 0 24px rgba(255,23,68,.8)}
+  #resultScore{font-size:clamp(44px,11vw,64px);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 0 26px rgba(255,230,0,.55)}
+  #resultScore small{font-size:17px;opacity:.75}
+  #newBest{display:none;margin:4px auto 0;width:fit-content;background:linear-gradient(90deg,#ffe600,#ff9100);color:#3e2723;font-weight:900;border-radius:999px;padding:4px 16px;font-size:13px;animation:btnPulse 1.2s infinite}
+  .breakdown{margin:16px auto 2px;text-align:left;font-size:14px;display:grid;gap:6px}
+  .breakdown .row{display:flex;justify-content:space-between;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:8px 13px}
+  .breakdown .row b{font-variant-numeric:tabular-nums;color:#ffe082}
+
+  @media (max-width:640px){
+    #help{display:none}
+    #scorePanel{min-width:132px;padding:8px 11px}
+    #score{font-size:24px}
+    #missionPanel{top:calc(118px + env(safe-area-inset-top));max-width:44vw;padding:7px 10px}
+    #missionLabel{font-size:12px}
+    #wantedPanel{padding:6px 11px 8px}
+    #stars{font-size:16px}
+    #bustWrap{width:104px}
+    #toast{top:calc(86px + env(safe-area-inset-top));font-size:12.5px;max-width:92vw;white-space:normal;text-align:center}
+    .sheet{padding:24px 18px 20px}
+  }
+</style>
+</head>
+<body data-state="menu">
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="panel" id="scorePanel">
+      <div class="label">SCORE</div>
+      <div id="score">0 <small>pts</small></div>
+      <div id="subStats"><span id="comboBadge">×1 COMBO</span><span id="speed">0 km/h</span></div>
+      <div class="gaugeLabel">BOOST</div>
+      <div class="gauge"><i id="boostBar"></i></div>
+    </div>
+
+    <div class="panel" id="wantedPanel">
+      <div id="stars">★<span class="off">★★★★</span></div>
+      <div id="bustWrap">
+        <div id="bustLabel">⚠ 捕まる！加速しろ ⚠</div>
+        <div class="gauge"><i id="bustBar"></i></div>
+      </div>
+    </div>
+
+    <div class="panel" id="missionPanel">
+      <div class="label">MISSION</div>
+      <div id="missionLabel">🪙 コインを10枚集める</div>
+      <div class="gauge"><i id="missionBar"></i></div>
+      <div id="missionProg">0 / 10</div>
+    </div>
+
+    <div class="iconBtns">
+      <button class="iconBtn" id="muteBtn" aria-label="サウンド切替">🔊</button>
+      <button class="iconBtn" id="pauseBtn" aria-label="ポーズ">⏸</button>
+    </div>
+
+    <div id="toast"></div>
+    <div id="msg"></div>
+  </div>
+
+  <div id="stickHint">👆 左側を<br>ドラッグで<br>運転</div>
+  <div id="stickBase"><div id="stickKnob"></div></div>
+
+  <div class="btns">
+    <button class="actBtn" id="btnBrake"><span class="ico">🛑</span><span class="txt">ブレーキ</span></button>
+    <button class="actBtn" id="btnDrift"><span class="ico">💨</span><span class="txt">ドリフト</span></button>
+    <button class="actBtn" id="btnBoost"><span class="ico">⚡</span><span class="txt">ブースト</span></button>
+  </div>
+
+  <div id="help">WASD / 矢印：運転　Shift：ブースト　Space：ドリフト　S：ブレーキ　R：立て直し　P：ポーズ</div>
+  <a id="backLink" href="index.html">← ゲーム一覧</a>
+
+  <!-- スタート画面 -->
+  <div class="overlay" id="startOverlay">
+    <div class="sheet">
+      <div class="gameTitle">NEON DRIFT<br>CITY</div>
+      <p class="tagline">夜のネオン街を爆走して、コインを集め、物を壊し、<br>警察を弾き飛ばして逃げ切れ！</p>
+      <div class="howto">
+        <div>📱 <b>スマホ：</b>画面左側のどこでもドラッグ＝その方向へ走る（オートアクセル）。指を離すと減速して止まるよ。</div>
+        <div>👉 <b>右ボタン：</b>⚡ブースト / 💨ドリフト / 🛑ブレーキ（スティックと同時押しOK）</div>
+        <div>⌨️ <b>PC：</b>WASD・矢印キー、Shift＝ブースト、Space＝ドリフト</div>
+        <div>🚓 <b>警察：</b>高速でぶつかれば弾き飛ばせる。低速で囲まれると捕まるので、警告ゲージが出たら加速！</div>
+        <div>🔥 <b>稼ぎ方：</b>連続ドリフト＆ニアミスでコンボ倍率アップ。ミッション達成でボーナス。</div>
+      </div>
+      <button class="bigBtn" id="startBtn">🏁 スタート</button>
+      <div class="bestLine">ベストスコア <b id="startBest">0</b> pts</div>
+      <a class="back" href="index.html">← ゲーム一覧に戻る</a>
+    </div>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div class="overlay hidden" id="resultOverlay">
+    <div class="sheet">
+      <div id="resultTitle">🚓 BUSTED!</div>
+      <div id="resultScore">0 <small>pts</small></div>
+      <div id="newBest">🏆 NEW BEST!</div>
+      <div class="breakdown" id="breakdown"></div>
+      <button class="bigBtn" id="retryBtn">🔁 もう一度</button>
+      <button class="subBtn" id="shareBtn">📋 結果をコピーしてシェア</button>
+      <div class="bestLine">ベストスコア <b id="resultBest">0</b> pts</div>
+      <a class="back" href="index.html">← ゲーム一覧に戻る</a>
+    </div>
+  </div>
+
+  <!-- ポーズ画面 -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="sheet">
+      <div class="gameTitle" style="font-size:clamp(28px,7vw,40px)">⏸ PAUSED</div>
+      <button class="bigBtn" id="resumeBtn">▶ 再開</button>
+      <button class="subBtn" id="restartBtn">🔁 最初から</button>
+      <a class="back" href="index.html">← ゲーム一覧に戻る</a>
+    </div>
+  </div>
+</div>
+
 <script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,DPR;
-function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',rs);rs();
-const WORLD=3600,keys={},rand=(a,b)=>a+Math.random()*(b-a);
-let buildings=[],coins=[],cops=[],parts=[],skids=[];
-for(let i=0;i<150;i++){let bx=rand(-WORLD,WORLD),by=rand(-WORLD,WORLD);if(Math.abs(bx)<260&&Math.abs(by)<260)continue;
- buildings.push({x:bx,y:by,w:rand(90,240),h:rand(90,240),c:['#171b2e','#1d1730','#12222e','#241a24'][i%4],neon:['#ff2e88','#00e5ff','#ffe600','#7c4dff'][i%4]})}
-function spawnCoins(){coins=[];for(let i=0;i<70;i++)coins.push({x:rand(-WORLD,WORLD),y:rand(-WORLD,WORLD),r:13,t:rand(0,6)})}spawnCoins();
-let car,score,stars,time,shake,msgT,best=+localStorage.getItem('ndc_best')||0;
-function reset(){car={x:0,y:0,a:-Math.PI/2,vx:0,vy:0};score=0;stars=0;time=0;shake=0;cops=[];parts=[];skids=[];spawnCoins();show('GO!')}reset();
-function show(s){let m=document.getElementById('msg');m.textContent=s;m.style.opacity=1;msgT=1.6}
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' ')keys.space=1;if(e.key.toLowerCase()==='r')reset();if(e.key.startsWith('Arrow'))e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;if(e.key===' ')keys.space=0});
-// touch
-let joy={x:0,y:0},touchBtn={};
-const stick=document.getElementById('stick'),knob=document.getElementById('knob');
-function stickMove(e){let r=stick.getBoundingClientRect(),cx=r.left+59,cy=r.top+59,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),m=Math.min(d,42);
- if(d>0){dx=dx/d*m;dy=dy/d*m}joy.x=dx/42;joy.y=dy/42;knob.style.transform=`translate(${dx}px,${dy}px)`}
-stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);stickMove(e)});
-stick.addEventListener('pointermove',e=>{if(e.buttons)stickMove(e)});
-stick.addEventListener('pointerup',()=>{joy={x:0,y:0};knob.style.transform=''});
-for(let id of['boost','brake']){let b=document.getElementById(id);
- b.addEventListener('pointerdown',e=>{e.preventDefault();touchBtn[id]=1});b.addEventListener('pointerup',()=>touchBtn[id]=0);b.addEventListener('pointerleave',()=>touchBtn[id]=0)}
-function burst(px,py,col,n=14){for(let i=0;i<n;i++)parts.push({x:px,y:py,vx:rand(-220,220),vy:rand(-220,220),l:rand(.3,.8),c:col})}
-let last=performance.now();
-function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;time+=dt;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+"use strict";
+/* =========================================================
+   NEON DRIFT CITY
+   手法メモ:
+   - 加速/摩擦 + 入力反転時の2倍ブレーキ
+   - screen shake = trauma^2 × 滑らかなノイズ、hit stop 40-120ms
+   - i-frames（被弾後無敵+点滅+ノックバック）
+   - camera deadzone + 速度先読み + 速度でズームアウト
+   - steering behaviors: arrive（減速半径）+ separation（警察同士）
+   - particle system（寿命でサイズ/透明度変化）、上限つき
+   - delta time + サブステップで tunneling 対策
+   - squash & stretch / easing（UI・演出）
+   ========================================================= */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>v<a?a:v>b?b:v;
+const lerp = (a,b,t)=>a+(b-a)*t;
+const rand = (a,b)=>a+Math.random()*(b-a);
+const TAU = Math.PI*2;
+function angDiff(a,b){ let d=(a-b)%TAU; if(d>Math.PI)d-=TAU; if(d<-Math.PI)d+=TAU; return d; }
+function easeOutBack(t){ const c=1.70158; return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2); }
+
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', resize); resize();
+
+/* ---------------- ワールド生成 ---------------- */
+const WORLD = 3400;           // ワールド半径
+const ROAD = 420;             // 道路グリッド間隔
+const NEON = ['#ff2e88','#00e5ff','#ffe600','#7c4dff','#00e676','#ff9100'];
+let buildings = [], coins = [], props = [];
+
+function buildCity(){
+  buildings = [];
+  for(let i=-8;i<8;i++) for(let j=-8;j<8;j++){
+    const cx = i*ROAD+ROAD/2, cy = j*ROAD+ROAD/2;
+    if(Math.abs(cx)<ROAD && Math.abs(cy)<ROAD) continue;      // スタート広場
+    if(Math.random()<0.13) continue;                          // 空き地/公園
+    const w = rand(150,242), h = rand(150,242);
+    const bx = cx - w/2 + rand(-26,26), by = cy - h/2 + rand(-26,26);
+    const wins = [];
+    const cols = Math.floor(w/30), rows = Math.floor(h/30);
+    for(let a=0;a<cols;a++) for(let b=0;b<rows;b++)
+      if(Math.random()<0.42) wins.push([16+a*30, 16+b*30, Math.random()<0.75?'rgba(255,236,170,.85)':'rgba(160,230,255,.85)']);
+    buildings.push({
+      x:bx, y:by, w, h, wins,
+      c:['#171b2e','#1d1730','#12222e','#241a24','#141c26'][(i*7+j*13+40)%5],
+      neon:NEON[Math.abs(i*3+j*5)%NEON.length],
+      lastNear:-99
+    });
+  }
+}
+function roadPoint(awayFrom){
+  for(let t=0;t<24;t++){
+    const line = Math.round(rand(-8,8))*ROAD + rand(-36,36);
+    const other = rand(-WORLD+120, WORLD-120);
+    const p = Math.random()<0.5 ? {x:line,y:other} : {x:other,y:line};
+    if(!awayFrom || Math.hypot(p.x-awayFrom.x,p.y-awayFrom.y)>520) return p;
+  }
+  return {x:rand(-WORLD,WORLD), y:rand(-WORLD,WORLD)};
+}
+function spawnCoins(){
+  coins = [];
+  for(let i=0;i<90;i++){
+    const p = roadPoint(null);
+    if(Math.hypot(p.x,p.y)<240){ i--; continue; }
+    coins.push({x:p.x, y:p.y, r:13, t:rand(0,TAU)});
+  }
+}
+function spawnProps(){
+  props = [];
+  const kinds = ['crate','crate','barrier','sign','cone','cone'];
+  for(let i=0;i<190;i++){
+    const vertical = Math.random()<0.5;
+    const line = Math.round(rand(-8,8))*ROAD + (Math.random()<0.5?-1:1)*rand(78,112);
+    const other = rand(-WORLD+100, WORLD-100);
+    const p = vertical ? {x:line,y:other} : {x:other,y:line};
+    if(Math.hypot(p.x,p.y)<300) continue;
+    props.push({x:p.x, y:p.y, kind:kinds[i%kinds.length], a:rand(0,TAU),
+                r:20, broken:false, respawn:0, lastNear:-99,
+                neon:NEON[i%NEON.length]});
+  }
+}
+buildCity(); spawnCoins(); spawnProps();
+
+/* ---------------- 状態 ---------------- */
+let state = 'menu';           // menu / playing / paused / over
+let car, cops=[], parts=[], skids=[], floaters=[];
+let score=0, stars=1, elapsed=0, menuT=0;
+let trauma=0, hitStop=0, bustGauge=0, boostMeter=60, boostLock=false;
+let comboHeat=0, comboTimer=0, comboMult=1, maxCombo=1;
+let invuln=0, squash=0, copSpawnTimer=0, nearGlobalCd=0, nearCheckT=0;
+let exhaustAcc=0, smokeAcc=0, skidAcc=0, hudT=0, overTimer=0, resultShown=false;
+let stats, partsScore, missionIdx=0, missionBase=0, missionCycle=0;
+let best = +localStorage.getItem('ndc_best') || 0;
+const cam = {x:0, y:0, zoom:1};
+
+const MISSIONS = [
+  {icon:'🪙', label:'コインを10枚集める',      target:10,   get:()=>stats.coins,   fmt:v=>Math.floor(v)},
+  {icon:'💨', label:'ドリフト合計500m',        target:500,  get:()=>stats.driftM,  fmt:v=>Math.floor(v)+'m'},
+  {icon:'⚡', label:'ニアミス5回',             target:5,    get:()=>stats.near,    fmt:v=>Math.floor(v)},
+  {icon:'💥', label:'物を8個壊す',             target:8,    get:()=>stats.destroy, fmt:v=>Math.floor(v)},
+  {icon:'🚓', label:'警察を3台弾き飛ばす',     target:3,    get:()=>stats.copDown, fmt:v=>Math.floor(v)},
+  {icon:'🪙', label:'コインを25枚集める',      target:25,   get:()=>stats.coins,   fmt:v=>Math.floor(v)},
+  {icon:'💨', label:'ドリフト合計1500m',       target:1500, get:()=>stats.driftM,  fmt:v=>Math.floor(v)+'m'},
+  {icon:'⏱', label:'あと60秒生き延びる',      target:60,   get:()=>elapsed,       fmt:v=>Math.floor(v)+'秒'},
+];
+
+function resetGame(){
+  car = {x:0, y:0, a:-Math.PI/2, vx:0, vy:0, steerVis:0, drifting:false, speed:0, fwd:0};
+  cops = []; parts = []; skids = []; floaters = [];
+  score = 0; stars = 1; elapsed = 0;
+  trauma = 0; hitStop = 0; bustGauge = 0; boostMeter = 60; boostLock = false;
+  comboHeat = 0; comboTimer = 0; comboMult = 1; maxCombo = 1;
+  invuln = 1.2; squash = 0; copSpawnTimer = 2.6; nearGlobalCd = 0;
+  stats = {coins:0, driftM:0, near:0, destroy:0, copDown:0, survive:0};
+  partsScore = {coin:0, drift:0, near:0, destroy:0, cop:0, mission:0, survive:0};
+  missionIdx = 0; missionCycle = 0; missionBase = MISSIONS[0].get();
+  resultShown = false;
+  cam.x = car.x; cam.y = car.y; cam.zoom = baseZoom();
+  spawnCoins(); spawnProps();
+  updateMissionHud(); updateHud(true);
+}
+function baseZoom(){ return clamp(Math.min(W,H)/760, 0.6, 1.02); }
+
+/* ---------------- 入力 ---------------- */
+const keys = {};
+const input = {joyActive:false, joyId:-1, joyOx:0, joyOy:0, joyX:0, joyY:0, joyMag:0,
+               brake:false, drift:false, boost:false, usedStick:false};
+
+addEventListener('keydown', e=>{
+  const k = e.key.toLowerCase();
+  keys[k] = 1;
+  if(e.key===' ') keys.space = 1;
+  if(e.key.startsWith('Arrow') || e.key===' ') e.preventDefault();
+  if(state==='menu' && (e.key==='Enter')) startGame();
+  else if(state==='over' && resultShown && e.key==='Enter') startGame();
+  else if(state==='playing'){
+    if(k==='r') respawnCar();
+    if(k==='p' || e.key==='Escape') pauseGame();
+  } else if(state==='paused' && (k==='p' || e.key==='Escape' || e.key==='Enter')) resumeGame();
+});
+addEventListener('keyup', e=>{
+  keys[e.key.toLowerCase()] = 0;
+  if(e.key===' ') keys.space = 0;
+});
+addEventListener('contextmenu', e=>e.preventDefault());
+document.addEventListener('gesturestart', e=>e.preventDefault());
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && state==='playing') pauseGame();
+});
+
+/* フローティングスティック: 左半分どこでも、触れた場所が起点 */
+const stickBase = $('stickBase'), stickKnob = $('stickKnob'), stickHint = $('stickHint');
+const STICK_R = 58;
+$('wrap').addEventListener('pointerdown', e=>{
+  initAudio();
+  if(state!=='playing') return;
+  if(e.target.closest('button,a,.overlay')) return;
+  if(input.joyActive) return;
+  if(e.clientX > W*0.58) return;                    // 左側エリアのみ
+  input.joyActive = true; input.joyId = e.pointerId;
+  input.joyOx = e.clientX; input.joyOy = e.clientY;
+  input.joyX = 0; input.joyY = 0; input.joyMag = 0;
+  input.usedStick = true; stickHint.classList.remove('show');
+  stickBase.style.left = e.clientX+'px';
+  stickBase.style.top  = e.clientY+'px';
+  stickKnob.style.transform = 'translate(-50%,-50%)';
+  stickBase.classList.add('on');
+  e.preventDefault();
+});
+addEventListener('pointermove', e=>{
+  if(!input.joyActive || e.pointerId!==input.joyId) return;
+  let dx = e.clientX - input.joyOx, dy = e.clientY - input.joyOy;
+  const d = Math.hypot(dx,dy);
+  if(d > STICK_R){ dx = dx/d*STICK_R; dy = dy/d*STICK_R; }
+  stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  const dead = 9;
+  if(d < dead){ input.joyX = 0; input.joyY = 0; input.joyMag = 0; }
+  else{
+    const mag = Math.pow(clamp((d-dead)/(STICK_R-dead),0,1), 0.75);  // 小さい倒しでも効くカーブ
+    input.joyX = dx/(d||1); input.joyY = dy/(d||1); input.joyMag = mag;
+  }
+  e.preventDefault();
+}, {passive:false});
+function endStick(e){
+  if(!input.joyActive || e.pointerId!==input.joyId) return;
+  input.joyActive = false; input.joyId = -1;
+  input.joyX = 0; input.joyY = 0; input.joyMag = 0;   // 指を離す → 減速して止まる
+  stickBase.classList.remove('on');
+}
+addEventListener('pointerup', endStick);
+addEventListener('pointercancel', endStick);
+
+/* アクションボタン: pointerId ごとに独立管理（マルチタッチ同時押し可） */
+function bindButton(id, prop){
+  const b = $(id);
+  const on = e=>{ e.preventDefault(); e.stopPropagation(); initAudio();
+                  input[prop] = true; b.classList.add('on');
+                  try{ b.setPointerCapture(e.pointerId); }catch(_){} };
+  const off = e=>{ input[prop] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on);
+  b.addEventListener('pointerup', off);
+  b.addEventListener('pointercancel', off);
+  b.addEventListener('lostpointercapture', off);
+}
+bindButton('btnBrake','brake');
+bindButton('btnDrift','drift');
+bindButton('btnBoost','boost');
+
+/* ---------------- サウンド (WebAudio 自前) ---------------- */
+let AC=null, master=null, engineOsc=null, engineGain=null, engineFilter=null,
+    sirenOsc=null, sirenGain=null, noiseBuf=null;
+let muted = localStorage.getItem('ndc_mute')==='1';
+function initAudio(){
+  if(AC){ if(AC.state==='suspended') AC.resume(); return; }
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = muted?0:0.9; master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate*0.6, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+    // エンジン音: ノコギリ波 + ローパス
+    engineOsc = AC.createOscillator(); engineOsc.type='sawtooth'; engineOsc.frequency.value=55;
+    const sub = AC.createOscillator(); sub.type='square'; sub.frequency.value=28;
+    engineFilter = AC.createBiquadFilter(); engineFilter.type='lowpass'; engineFilter.frequency.value=420;
+    engineGain = AC.createGain(); engineGain.gain.value=0;
+    engineOsc.connect(engineFilter); sub.connect(engineFilter);
+    engineFilter.connect(engineGain); engineGain.connect(master);
+    engineOsc.start(); sub.start(); engineOsc._sub = sub;
+    // サイレン
+    sirenOsc = AC.createOscillator(); sirenOsc.type='triangle'; sirenOsc.frequency.value=760;
+    sirenGain = AC.createGain(); sirenGain.gain.value=0;
+    sirenOsc.connect(sirenGain); sirenGain.connect(master); sirenOsc.start();
+  }catch(_){ AC=null; }
+}
+function beep(freq, dur, type, vol, slideTo, delay){
+  if(!AC || muted) return;
+  const t = AC.currentTime + (delay||0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type||'sine'; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo), t+dur);
+  g.gain.setValueAtTime(vol||0.16, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.02);
+}
+function noiseBurst(dur, vol, filterFreq, type){
+  if(!AC || muted) return;
+  const t = AC.currentTime;
+  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = AC.createBiquadFilter(); f.type = type||'lowpass'; f.frequency.value = filterFreq||900;
+  const g = AC.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t); src.stop(t+dur+0.02);
+}
+const sfx = {
+  coin(){ beep(1180,.09,'sine',.14); beep(1760,.14,'sine',.12,null,.055); },
+  crash(i){ noiseBurst(.28,.32*i,700); beep(90,.25,'sine',.3*i,42); },
+  smash(){ noiseBurst(.2,.24,2400,'bandpass'); beep(210,.16,'square',.1,70); },
+  copDown(){ noiseBurst(.35,.34,600); beep(140,.3,'sawtooth',.2,40); beep(880,.12,'square',.1,1320,.05); },
+  near(){ noiseBurst(.22,.13,3200,'bandpass'); },
+  mission(){ [660,880,1100,1320].forEach((f,i)=>beep(f,.16,'triangle',.15,null,i*.085)); },
+  wanted(){ beep(520,.14,'square',.12); beep(520,.14,'square',.12,null,.18); },
+  busted(){ [392,330,262,196].forEach((f,i)=>beep(f,.3,'sawtooth',.16,null,i*.2)); },
+  click(){ beep(760,.07,'triangle',.12,980); },
+};
+function updateAudio(nearestCopDist){
+  if(!AC) return;
+  const t = AC.currentTime;
+  const sr = car ? clamp(car.speed/780,0,1) : 0;
+  const boosting = isBoosting();
+  const eg = (state==='playing') ? 0.028 + sr*0.045 + (boosting?0.02:0) : 0;
+  engineGain.gain.setTargetAtTime(muted?0:eg, t, 0.08);
+  const f = 52 + sr*185 + (boosting?36:0);
+  engineOsc.frequency.setTargetAtTime(f, t, 0.06);
+  if(engineOsc._sub) engineOsc._sub.frequency.setTargetAtTime(f*0.5, t, 0.06);
+  engineFilter.frequency.setTargetAtTime(380 + sr*1500, t, 0.08);
+  const sg = (state==='playing' && nearestCopDist<820)
+    ? 0.016 * (1 - nearestCopDist/820) : 0;
+  sirenGain.gain.setTargetAtTime(muted?0:sg, t, 0.15);
+  sirenOsc.frequency.setTargetAtTime(720 + Math.sin(elapsed*7.5)*190, t, 0.03);
+}
+$('muteBtn').textContent = muted ? '🔇' : '🔊';
+$('muteBtn').addEventListener('click', e=>{
+  e.stopPropagation(); initAudio();
+  muted = !muted;
+  localStorage.setItem('ndc_mute', muted?'1':'0');
+  $('muteBtn').textContent = muted ? '🔇' : '🔊';
+  if(master) master.gain.value = muted?0:0.9;
+  $('muteBtn').blur();
+});
+
+/* ---------------- 演出ヘルパー ---------------- */
+const PART_MAX = 420;
+function addPart(p){
+  if(parts.length >= PART_MAX) parts.splice(0, parts.length-PART_MAX+1);
+  parts.push(p);
+}
+function burst(x,y,col,n,spd,size,type){
+  for(let i=0;i<n;i++){
+    const a = rand(0,TAU), s = rand(spd*0.25, spd);
+    addPart({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,
+             l:0,max:rand(.3,.85),size:rand(size*.5,size*1.3),c:col,
+             type:type||'spark',rot:rand(0,TAU),vr:rand(-9,9),drag:2.4});
+  }
+}
+function ring(x,y,col){
+  addPart({x,y,vx:0,vy:0,l:0,max:.45,size:10,c:col,type:'ring',rot:0,vr:0,drag:0});
+}
+function floater(x,y,text,col){
+  if(floaters.length>14) floaters.shift();
+  floaters.push({x,y,text,col:col||'#ffe600',l:0,max:1.15});
+}
+let msgTimer=null;
+function showMsg(s){
+  const m = $('msg'); m.textContent = s;
+  m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop');
+}
+function showToast(s){
+  const t = $('toast'); t.textContent = s;
+  t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop');
+}
+function addScore(amount, part){
+  score += amount;
+  if(part && partsScore[part]!==undefined) partsScore[part] += amount;
+}
+function addCombo(heat){
+  comboHeat = Math.min(100, comboHeat + heat);
+  comboTimer = 3.2;
+}
+
+/* ---------------- ゲーム進行 ---------------- */
+function startGame(){
+  initAudio(); sfx.click();
+  resetGame();
+  state = 'playing';
+  document.body.dataset.state = 'playing';
+  $('startOverlay').classList.add('hidden');
+  $('resultOverlay').classList.add('hidden');
+  $('pauseOverlay').classList.add('hidden');
+  if(!input.usedStick) stickHint.classList.add('show');
+  showMsg('GO! 🏁');
+  showToast('🪙 コインを集めて警察から逃げ切れ！');
+}
+function pauseGame(){
+  if(state!=='playing') return;
+  state = 'paused'; document.body.dataset.state = 'paused';
+  $('pauseOverlay').classList.remove('hidden');
+  if(engineGain) engineGain.gain.value = 0;
+  if(sirenGain) sirenGain.gain.value = 0;
+}
+function resumeGame(){
+  if(state!=='paused') return;
+  initAudio(); sfx.click();
+  state = 'playing'; document.body.dataset.state = 'playing';
+  $('pauseOverlay').classList.add('hidden');
+}
+function respawnCar(){
+  car.x = Math.round(car.x/ROAD)*ROAD;
+  car.vx = 0; car.vy = 0; invuln = 2; bustGauge *= 0.4;
+  ring(car.x, car.y, '#00e5ff');
+  showToast('🔧 立て直した！');
+}
+function busted(){
+  state = 'over'; document.body.dataset.state = 'over';
+  overTimer = 1.15; resultShown = false;
+  trauma = 1; hitStop = 0.12;
+  burst(car.x, car.y, '#ff5252', 34, 340, 6);
+  burst(car.x, car.y, '#ffffff', 18, 240, 5);
+  ring(car.x, car.y, '#ff1744');
+  sfx.busted(); showMsg('🚓 BUSTED!');
+  const final = Math.floor(score);
+  const isBest = final > best;
+  if(isBest){ best = final; localStorage.setItem('ndc_best', best); }
+  $('resultScore').innerHTML = final.toLocaleString() + ' <small>pts</small>';
+  $('newBest').style.display = isBest ? 'block' : 'none';
+  $('resultBest').textContent = best.toLocaleString();
+  const rows = [
+    ['🪙 コイン ×'+stats.coins, partsScore.coin],
+    ['💨 ドリフト '+Math.floor(stats.driftM)+'m', partsScore.drift],
+    ['⚡ ニアミス ×'+stats.near, partsScore.near],
+    ['💥 破壊 ×'+stats.destroy, partsScore.destroy],
+    ['🚓 警察撃破 ×'+stats.copDown, partsScore.cop],
+    ['🎯 ミッション', partsScore.mission],
+    ['⏱ 生存 '+Math.floor(elapsed)+'秒（最大コンボ ×'+maxCombo+'）', partsScore.survive],
+  ];
+  $('breakdown').innerHTML = rows.map(r=>
+    `<div class="row"><span>${r[0]}</span><b>+${Math.floor(r[1]).toLocaleString()}</b></div>`).join('');
+  $('shareBtn').textContent = '📋 結果をコピーしてシェア';
+}
+$('startBtn').addEventListener('click', e=>{ startGame(); e.currentTarget.blur(); });
+$('retryBtn').addEventListener('click', e=>{ startGame(); e.currentTarget.blur(); });
+$('resumeBtn').addEventListener('click', e=>{ resumeGame(); e.currentTarget.blur(); });
+$('restartBtn').addEventListener('click', e=>{ startGame(); e.currentTarget.blur(); });
+$('pauseBtn').addEventListener('click', e=>{
+  e.stopPropagation();
+  if(state==='playing') pauseGame(); else if(state==='paused') resumeGame();
+  $('pauseBtn').blur();
+});
+$('shareBtn').addEventListener('click', async e=>{
+  const text = `🚓💨 NEON DRIFT CITY で ${Math.floor(score).toLocaleString()} pts！`+
+    `手配度★${stars} / コイン${stats.coins}枚 / ドリフト${Math.floor(stats.driftM)}m / `+
+    `ニアミス${stats.near}回 / 警察撃破${stats.copDown}台 #NeonDriftCity`;
+  try{
+    await navigator.clipboard.writeText(text);
+    e.currentTarget.textContent = '✅ コピーした！貼ってシェアしよう';
+  }catch(_){
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand('copy'); }catch(__){}
+    ta.remove();
+    e.currentTarget.textContent = '✅ コピーした！貼ってシェアしよう';
+  }
+  e.currentTarget.blur();
+});
+$('startBest').textContent = best.toLocaleString();
+
+/* ---------------- HUD ---------------- */
+function updateMissionHud(){
+  const m = MISSIONS[missionIdx];
+  $('missionLabel').textContent = m.icon + ' ' + m.label;
+}
+function updateHud(force){
+  $('score').innerHTML = Math.floor(score).toLocaleString() + ' <small>pts</small>';
+  $('speed').textContent = Math.round((car?car.speed:0)*0.36) + ' km/h';
+  const badge = $('comboBadge');
+  badge.textContent = '×' + comboMult + ' COMBO';
+  badge.style.transform = 'scale(' + (1 + (comboMult-1)*0.07) + ')';
+  badge.style.opacity = comboMult>1 ? 1 : 0.55;
+  $('boostBar').style.width = clamp(boostMeter,0,100) + '%';
+  let s = '';
+  for(let i=0;i<5;i++) s += i<stars ? '★' : '<span class="off">★</span>';
+  $('stars').innerHTML = s;
+  const bw = $('bustWrap');
+  bw.classList.toggle('on', bustGauge>2 && state==='playing');
+  $('bustBar').style.width = clamp(bustGauge,0,100) + '%';
+  const m = MISSIONS[missionIdx];
+  const prog = Math.max(0, m.get() - missionBase);
+  $('missionBar').style.width = clamp(prog/m.target*100,0,100) + '%';
+  $('missionProg').textContent = m.fmt(Math.min(prog,m.target)) + ' / ' + m.fmt(m.target);
+}
+
+/* ---------------- 物理ユーティリティ ---------------- */
+/* 円 vs AABB: 押し出し + 法線を返す。衝突なしは null */
+function collideRect(e, r, b){
+  const cx = clamp(e.x, b.x, b.x+b.w), cy = clamp(e.y, b.y, b.y+b.h);
+  let dx = e.x-cx, dy = e.y-cy;
+  const d2 = dx*dx+dy*dy;
+  if(d2 > r*r) return null;
+  if(d2 > 0.0001){
+    const d = Math.sqrt(d2), nx = dx/d, ny = dy/d;
+    e.x = cx + nx*r; e.y = cy + ny*r;
+    return {nx, ny};
+  }
+  // 中心が建物内: 最も近い辺へ押し出す
+  const dl=e.x-b.x, dr=b.x+b.w-e.x, du=e.y-b.y, dd=b.y+b.h-e.y;
+  const m = Math.min(dl,dr,du,dd);
+  if(m===dl){ e.x=b.x-r; return {nx:-1,ny:0}; }
+  if(m===dr){ e.x=b.x+b.w+r; return {nx:1,ny:0}; }
+  if(m===du){ e.y=b.y-r; return {nx:0,ny:-1}; }
+  e.y=b.y+b.h+r; return {nx:0,ny:1};
+}
+function distToRect(px,py,b){
+  const cx = clamp(px,b.x,b.x+b.w), cy = clamp(py,b.y,b.y+b.h);
+  return Math.hypot(px-cx, py-cy);
+}
+function isBoosting(){
+  return state==='playing' && (input.boost || keys.shift) && !boostLock && boostMeter>0.5 &&
+         (input.joyMag>0.08 || keys.w || keys.arrowup || car.speed>60);
+}
+
+/* ---------------- プレイヤー更新（サブステップ内） ---------------- */
+function stepPlayer(h){
+  const dirx = Math.cos(car.a), diry = Math.sin(car.a);
+  let fwd = car.vx*dirx + car.vy*diry;
+  const latx0 = car.vx - dirx*fwd, laty0 = car.vy - diry*fwd;
+  const lat = -car.vx*diry + car.vy*dirx;
+  const speed = Math.hypot(car.vx, car.vy);
+  const driftBtn = input.drift || keys.space;
+  const brakeBtn = input.brake;
+  const boosting = isBoosting();
+
+  /* --- ステアリング --- */
+  let throttle = 0, steerVisTarget = 0;
+  if(input.joyActive && input.joyMag>0.02){
+    // 直感操作: スティックの方向へ車が向く（オートアクセル）
+    const desired = Math.atan2(input.joyY, input.joyX);
+    const diff = angDiff(desired, car.a);
+    const turnRate = (driftBtn?4.6:3.6) * (0.75 + 0.25*clamp(speed/320,0,1));
+    const step = clamp(diff * Math.min(1, 11*h), -turnRate*h, turnRate*h);
+    car.a += step;
+    steerVisTarget = clamp(diff*1.4, -1, 1);
+    // 真後ろを指したらまず減速して向き直る（暴走防止）
+    throttle = input.joyMag * clamp(Math.cos(diff)*1.25, 0.12, 1);
+  } else {
+    // PC: WASD / 矢印 + ステアリングアシスト
+    const left  = keys.a || keys.arrowleft;
+    const right = keys.d || keys.arrowright;
+    const steerIn = (left?-1:0) + (right?1:0);
+    car.steerVis = lerp(car.steerVis, steerIn, Math.min(1, 10*h));  // 入力スムージング
+    steerVisTarget = car.steerVis;
+    // 低速ではよく曲がり、高速では安定
+    const assist = lerp(3.1, 1.5, clamp(Math.abs(fwd)/600,0,1));
+    const speedFactor = clamp(Math.abs(fwd)/150, 0, 1);
+    car.a += car.steerVis * assist * (driftBtn?1.55:1) * speedFactor * (fwd<0?-1:1) * h;
+    if(keys.w || keys.arrowup) throttle = 1;
+    if(keys.s || keys.arrowdown) throttle = -1;
+  }
+  if(input.joyActive) car.steerVis = lerp(car.steerVis, steerVisTarget, Math.min(1,12*h));
+
+  /* --- 加速 / ブレーキ（反転入力は2倍ブレーキ） --- */
+  const ndx = Math.cos(car.a), ndy = Math.sin(car.a);
+  fwd = car.vx*ndx + car.vy*ndy;
+  const MAXF = boosting ? 790 : 575;
+  if(brakeBtn){
+    if(fwd > 25){ car.vx -= ndx*1050*h; car.vy -= ndy*1050*h; }       // 強ブレーキ
+    else if(fwd > -150){ car.vx -= ndx*300*h; car.vy -= ndy*300*h; } // 止まったらゆっくり後退
+  } else if(throttle > 0){
+    const accel = throttle * (boosting ? 1010 : 640);
+    car.vx += ndx*accel*h; car.vy += ndy*accel*h;
+  } else if(throttle < 0){
+    if(fwd > 25){ car.vx -= ndx*1150*h; car.vy -= ndy*1150*h; }       // 2倍ブレーキ
+    else if(fwd > -190){ car.vx -= ndx*420*h; car.vy -= ndy*420*h; } // 後退
+  }
+  if(driftBtn && speed>120){  // ハンドブレーキで少し減速しつつ滑らせる
+    car.vx -= ndx*fwd*0.55*h; car.vy -= ndy*fwd*0.55*h;
+  }
+
+  /* --- グリップ: 横滑り速度を殺す（ドリフト時は弱く＝滑る） --- */
+  const grip = driftBtn ? 1.9 : 8.5;
+  const latNowX = car.vx - ndx*(car.vx*ndx+car.vy*ndy);
+  const latNowY = car.vy - ndy*(car.vx*ndx+car.vy*ndy);
+  const kill = Math.min(1, grip*h);
+  car.vx -= latNowX*kill; car.vy -= latNowY*kill;
+
+  /* --- 摩擦 / 最高速のソフトキャップ --- */
+  const noInput = throttle===0 && !brakeBtn;
+  const friction = noInput ? 1.05 : (driftBtn ? 0.32 : 0.16);  // 指を離すとしっかり減速
+  const fr = Math.exp(-friction*h);
+  car.vx *= fr; car.vy *= fr;
+  const fwdNow = car.vx*ndx + car.vy*ndy;
+  if(fwdNow > MAXF){
+    const excess = (fwdNow-MAXF) * Math.min(1, 2.2*h);
+    car.vx -= ndx*excess; car.vy -= ndy*excess;
+  }
+  if(Math.abs(fwdNow)<4 && noInput){ car.vx *= 0.8; car.vy *= 0.8; } // 完全停止へ
+
+  car.x += car.vx*h; car.y += car.vy*h;
+  car.x = clamp(car.x, -WORLD, WORLD);
+  car.y = clamp(car.y, -WORLD, WORLD);
+  car.speed = Math.hypot(car.vx, car.vy);
+  car.fwd = car.vx*ndx + car.vy*ndy;
+
+  /* --- ドリフト判定 --- */
+  const slip = Math.atan2(Math.abs(lat), Math.max(60, Math.abs(fwd)));
+  car.drifting = car.speed>235 && (slip>0.30 || (driftBtn && Math.abs(car.steerVis)>0.35));
+  if(car.drifting && state==='playing'){
+    const distM = car.speed*h/50;
+    stats.driftM += distM;
+    addScore(car.speed*h*0.055*comboMult, 'drift');
+    addCombo(9*h);
+    boostMeter = Math.min(100, boostMeter + 13*h);
+  }
+
+  /* --- 建物衝突（高速=クラッシュ演出 / 低速=壁ずり） --- */
+  for(const b of buildings){
+    if(car.x < b.x-60 || car.x > b.x+b.w+60 || car.y < b.y-60 || car.y > b.y+b.h+60) continue;
+    const hit = collideRect(car, 21, b);
+    if(!hit) continue;
+    const vn = car.vx*hit.nx + car.vy*hit.ny;
+    if(vn < 0){
+      const impact = -vn;
+      if(impact > 255){
+        // 反射 + 演出（i-frames中は演出を繰り返さない）
+        car.vx -= hit.nx*vn*1.38; car.vy -= hit.ny*vn*1.38;
+        car.vx *= 0.72; car.vy *= 0.72;
+        if(invuln<=0 && state==='playing'){
+          invuln = 0.85; trauma = Math.min(1, trauma + clamp(impact/900,0.25,0.65));
+          hitStop = Math.max(hitStop, 0.055); squash = 1;
+          burst(car.x - hit.nx*10, car.y - hit.ny*10, '#ffd54f', 20, 320, 5);
+          burst(car.x, car.y, '#ff9100', 10, 200, 6, 'debris');
+          sfx.crash(clamp(impact/650,0.4,1));
+          comboHeat *= 0.4;
+          showToast('💥 クラッシュ！');
+        }
+      } else {
+        // 壁ずり: 法線成分だけ消して滑らかに進む
+        car.vx -= hit.nx*vn; car.vy -= hit.ny*vn;
+      }
+    }
+  }
+
+  /* --- 破壊できる物 --- */
+  for(const p of props){
+    if(p.broken) continue;
+    const dx = p.x-car.x, dy = p.y-car.y;
+    if(dx*dx+dy*dy > 70*70) continue;
+    const d = Math.hypot(dx,dy);
+    if(d < p.r+19){
+      if(car.speed > 115 && state==='playing'){
+        p.broken = true; p.respawn = rand(14,26);
+        stats.destroy++;
+        const gain = 80*comboMult;
+        addScore(gain, 'destroy'); addCombo(7);
+        boostMeter = Math.min(100, boostMeter+6);
+        car.vx *= 0.94; car.vy *= 0.94;               // 少しだけ減速＝爽快感優先
+        trauma = Math.min(1, trauma + (p.kind==='barrier'?0.3:0.16));
+        if(p.kind==='barrier') hitStop = Math.max(hitStop, 0.04);
+        squash = Math.max(squash, 0.55);
+        const col = p.kind==='crate' ? '#ffb74d' : p.kind==='cone' ? '#ff7043' : p.neon;
+        burst(p.x, p.y, col, 18, 300, 7, 'debris');
+        burst(p.x, p.y, '#ffffff', 7, 220, 4);
+        ring(p.x, p.y, col);
+        floater(p.x, p.y-26, '💥 +'+gain, '#ffb74d');
+        sfx.smash();
+      } else if(d>0.01){
+        // 低速では押し出すだけ
+        car.x = p.x - dx/d*(p.r+19); car.y = p.y - dy/d*(p.r+19);
+      }
+    }
+  }
+}
+
+/* ---------------- 警察AI: arrive + separation ---------------- */
+function spawnCop(){
+  const a = rand(0,TAU), d = rand(880,1120);
+  cops.push({
+    x: clamp(car.x+Math.cos(a)*d, -WORLD, WORLD),
+    y: clamp(car.y+Math.sin(a)*d, -WORLD, WORLD),
+    a:0, vx:0, vy:0, stun:0, spin:0, seed:rand(0,TAU), lastNear:-99
+  });
+}
+function stepCops(h){
+  const n = cops.length;
+  for(let i=0;i<n;i++){
+    const p = cops[i];
+    if(p.stun > 0){
+      p.stun -= h;
+      p.a += p.spin*h; p.spin *= Math.exp(-2.2*h);
+      p.vx *= Math.exp(-1.4*h); p.vy *= Math.exp(-1.4*h);
+      p.x += p.vx*h; p.y += p.vy*h;
+      if(Math.random()<0.35) addPart({x:p.x+rand(-16,16),y:p.y+rand(-16,16),
+        vx:rand(-30,30),vy:rand(-30,30),l:0,max:rand(.5,1),size:rand(9,16),
+        c:'rgba(190,200,220,',type:'smoke',rot:0,vr:0,drag:1});
+    } else {
+      // arrive: プレイヤーの少し先を狙い、減速半径で速度を落として囲む
+      const slotA = elapsed*0.35 + i*(TAU/Math.max(1,n)) + p.seed*0.2;
+      const surround = car.speed < 170 ? 78 : 0;   // 低速時は周囲に回り込む
+      const tx = car.x + car.vx*0.38 + Math.cos(slotA)*surround;
+      const ty = car.y + car.vy*0.38 + Math.sin(slotA)*surround;
+      let dx = tx-p.x, dy = ty-p.y;
+      const dist = Math.hypot(dx,dy) || 1;
+      dx/=dist; dy/=dist;
+      let maxSpd = 448 + stars*17;                  // ブースト(790)・通常最高速(575)より遅い＝逃げ切れる
+      if(dist > 1050) maxSpd += 85;                 // 離れすぎたら追いつく程度の補正
+      const slowing = 300;
+      const desiredSpd = maxSpd * clamp(dist/slowing, 0.32, 1);
+      let dvx = dx*desiredSpd - p.vx;
+      let dvy = dy*desiredSpd - p.vy;
+      // separation: 警察同士は離れる
+      for(let j=0;j<n;j++){
+        if(j===i) continue;
+        const q = cops[j];
+        const sx = p.x-q.x, sy = p.y-q.y;
+        const sd = Math.hypot(sx,sy);
+        if(sd>0.01 && sd<150){
+          const w = (150-sd)/150 * 520;
+          dvx += sx/sd*w; dvy += sy/sd*w;
+        }
+      }
+      // 建物回避: 近づいたら法線方向へ逃げる
+      for(const b of buildings){
+        if(p.x < b.x-90 || p.x > b.x+b.w+90 || p.y < b.y-90 || p.y > b.y+b.h+90) continue;
+        const cx = clamp(p.x,b.x,b.x+b.w), cy = clamp(p.y,b.y,b.y+b.h);
+        const ax = p.x-cx, ay = p.y-cy, ad = Math.hypot(ax,ay);
+        if(ad>0.01 && ad<85){ dvx += ax/ad*(85-ad)*7; dvy += ay/ad*(85-ad)*7; }
+      }
+      const dl = Math.hypot(dvx,dvy), maxAcc = 640;
+      if(dl > maxAcc){ dvx = dvx/dl*maxAcc; dvy = dvy/dl*maxAcc; }
+      p.vx += dvx*h; p.vy += dvy*h;
+      p.x += p.vx*h; p.y += p.vy*h;
+      const spd = Math.hypot(p.vx,p.vy);
+      if(spd > 24){
+        const targetA = Math.atan2(p.vy,p.vx);
+        p.a += clamp(angDiff(targetA,p.a), -3.4*h, 3.4*h);
+      }
+    }
+    p.x = clamp(p.x,-WORLD,WORLD); p.y = clamp(p.y,-WORLD,WORLD);
+    // 建物との衝突は壁ずり
+    for(const b of buildings){
+      if(p.x < b.x-50 || p.x > b.x+b.w+50 || p.y < b.y-50 || p.y > b.y+b.h+50) continue;
+      const hit = collideRect(p, 21, b);
+      if(hit){
+        const vn = p.vx*hit.nx + p.vy*hit.ny;
+        if(vn<0){ p.vx -= hit.nx*vn*1.25; p.vy -= hit.ny*vn*1.25; }
+      }
+    }
+    // プレイヤーとの接触
+    if(state==='playing'){
+      const dx = p.x-car.x, dy = p.y-car.y;
+      const d = Math.hypot(dx,dy);
+      if(d < 54 && d>0.01){
+        const nx = dx/d, ny = dy/d;
+        const relClosing = -((p.vx-car.vx)*nx + (p.vy-car.vy)*ny);
+        const ramming = car.speed>285 || (isBoosting() && car.speed>195) || relClosing>330;
+        if(ramming && p.stun<=0){
+          // 体当たり成功: 警察を弾き飛ばす
+          p.stun = 2.6; p.spin = rand(6,11)*(Math.random()<0.5?-1:1);
+          p.vx = car.vx*0.85 + nx*430; p.vy = car.vy*0.85 + ny*430;
+          car.vx *= 0.93; car.vy *= 0.93;
+          invuln = Math.max(invuln, 0.9);
+          stats.copDown++;
+          const gain = 300*comboMult;
+          addScore(gain,'cop'); addCombo(22);
+          boostMeter = Math.min(100, boostMeter+16);
+          trauma = Math.min(1, trauma+0.5);
+          hitStop = Math.max(hitStop, 0.085);
+          squash = 1;
+          burst(p.x,p.y,'#ff5252',26,380,6);
+          burst(p.x,p.y,'#ffffff',14,280,5);
+          burst(p.x,p.y,'#2979ff',12,300,5);
+          ring(p.x,p.y,'#ff5252');
+          floater(p.x,p.y-34,'🚓 COP DOWN +'+gain,'#ff8a80');
+          showMsg('COP DOWN! 🚓💥');
+          sfx.copDown();
+        } else if(p.stun<=0){
+          // 低速接触: 即逮捕ではなくノックバック + ゲージ上昇（i-framesで連続被弾防止）
+          p.x = car.x + nx*54; p.y = car.y + ny*54;
+          if(invuln<=0){
+            invuln = 1.15;
+            bustGauge = Math.min(100, bustGauge+13);
+            car.vx += -nx*190; car.vy += -ny*190;
+            p.vx += nx*150; p.vy += ny*150;
+            trauma = Math.min(1, trauma+0.38);
+            hitStop = Math.max(hitStop, 0.045);
+            squash = 0.8;
+            burst(car.x,car.y,'#ffd54f',14,260,5);
+            floater(car.x,car.y-34,'⚠ 囲まれるな！','#ff8a80');
+            sfx.crash(0.55);
+          }
+        }
+      }
+    }
+  }
+}
+
+/* ---------------- メイン更新 ---------------- */
 function update(dt){
- let up=keys.w||keys.arrowup||joy.y<-.25,down=keys.s||keys.arrowdown||joy.y>.25,
-     left=keys.a||keys.arrowleft||joy.x<-.25,right=keys.d||keys.arrowright||joy.x>.25;
- let boost=keys.shift||touchBtn.boost,drift=keys.space||touchBtn.brake;
- let speed=Math.hypot(car.vx,car.vy),dirx=Math.cos(car.a),diry=Math.sin(car.a);
- let fwd=car.vx*dirx+car.vy*diry;
- if(up){car.vx+=dirx*(boost?900:560)*dt;car.vy+=diry*(boost?900:560)*dt;if(boost&&Math.random()<.7)parts.push({x:car.x-dirx*28,y:car.y-diry*28,vx:-dirx*160+rand(-40,40),vy:-diry*160+rand(-40,40),l:.35,c:'#00e5ff'})}
- if(down){car.vx-=dirx*420*dt;car.vy-=diry*420*dt}
- let steer=(left?-1:0)+(right?1:0);if(Math.abs(joy.x)>.25)steer=joy.x;
- car.a+=steer*dt*(drift?3.4:2.2)*Math.min(1,Math.abs(fwd)/180)*(fwd<0?-1:1);
- // grip: kill lateral velocity (less when drifting)
- let latx=car.vx-dirx*fwd,laty=car.vy-diry*fwd,grip=drift?1.6:7;
- car.vx-=latx*Math.min(1,grip*dt);car.vy-=laty*Math.min(1,grip*dt);
- let drag=drift?.35:.22;car.vx*=Math.exp(-drag*dt);car.vy*=Math.exp(-drag*dt);
- car.x+=car.vx*dt;car.y+=car.vy*dt;
- car.x=Math.max(-WORLD,Math.min(WORLD,car.x));car.y=Math.max(-WORLD,Math.min(WORLD,car.y));
- if(drift&&speed>240){score+=dt*30;skids.push({x:car.x,y:car.y,l:2.2});if(skids.length>500)skids.shift()}
- for(let b of buildings){if(car.x>b.x-18&&car.x<b.x+b.w+18&&car.y>b.y-18&&car.y<b.y+b.h+18){
-   let dl=car.x-(b.x-18),dr=(b.x+b.w+18)-car.x,du=car.y-(b.y-18),dd=(b.y+b.h+18)-car.y,m=Math.min(dl,dr,du,dd);
-   if(m===dl)car.x=b.x-18;else if(m===dr)car.x=b.x+b.w+18;else if(m===du)car.y=b.y-18;else car.y=b.y+b.h+18;
-   if(speed>260){shake=Math.min(14,speed/45);burst(car.x,car.y,'#ffd54f',18);stars=Math.min(5,stars+1);show('CRASH! ★'+stars)}
-   car.vx*=-.35;car.vy*=-.35}}
- for(let c of coins){c.t+=dt*4;if(Math.hypot(c.x-car.x,c.y-car.y)<42){c.x=rand(-WORLD,WORLD);c.y=rand(-WORLD,WORLD);score+=100;burst(car.x,car.y,'#ffe600',16);
-   if(Math.floor(score/500)>stars){stars=Math.min(5,Math.floor(score/500));if(stars)show('WANTED ★'+stars)}}}
- // cops
- let want=Math.min(5,stars);while(cops.length<want)cops.push({x:car.x+rand(-900,900),y:car.y+rand(-900,900),a:0,vx:0,vy:0});
- cops=cops.slice(0,want);
- for(let p of cops){let dx=car.x-p.x,dy=car.y-p.y,d=Math.hypot(dx,dy)||1;p.a=Math.atan2(dy,dx);
-  p.vx+=dx/d*520*dt;p.vy+=dy/d*520*dt;p.vx*=Math.exp(-.5*dt);p.vy*=Math.exp(-.5*dt);p.x+=p.vx*dt;p.y+=p.vy*dt;
-  if(d<46){if(speed>330){burst(p.x,p.y,'#ff5252',26);p.x=car.x+rand(-1200,1200);p.y=car.y+rand(-1200,1200);score+=250;show('COP DOWN +250');shake=10}
-   else{show('BUSTED!');best=Math.max(best,Math.floor(score));localStorage.setItem('ndc_best',best);setTimeout(reset,900);car.vx=car.vy=0}}}
- for(let p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
- for(let s of skids)s.l-=dt;skids=skids.filter(s=>s.l>0);
- shake*=Math.exp(-6*dt);if(msgT>0){msgT-=dt;if(msgT<=0)document.getElementById('msg').style.opacity=0}
- document.getElementById('score').textContent=Math.floor(score);
- document.getElementById('stars').textContent=stars;document.getElementById('best').textContent=best;
- document.getElementById('speed').textContent=Math.round(speed*.36);
+  if(state==='menu'){
+    menuT += dt;
+    cam.x = Math.cos(menuT*0.07)*620;
+    cam.y = Math.sin(menuT*0.07)*620;
+    cam.zoom = lerp(cam.zoom, baseZoom()*0.92, Math.min(1,2*dt));
+    for(const c of coins) c.t += dt*4;
+    updateParticles(dt);
+    return;
+  }
+  if(state==='paused') return;
+
+  if(state==='over'){
+    overTimer -= dt;
+    // 減速しながら世界は動き続ける
+    car.vx *= Math.exp(-2.2*dt); car.vy *= Math.exp(-2.2*dt);
+    car.x += car.vx*dt; car.y += car.vy*dt;
+    car.speed = Math.hypot(car.vx,car.vy);
+    stepCops(dt);
+    updateParticles(dt);
+    updateCamera(dt);
+    if(overTimer<=0 && !resultShown){
+      resultShown = true;
+      $('resultOverlay').classList.remove('hidden');
+    }
+    updateHud();
+    return;
+  }
+
+  /* --- playing --- */
+  elapsed += dt;
+  stats.survive = elapsed;
+  addScore(dt*(9+stars*2), 'survive');
+  if(invuln>0) invuln -= dt;
+  if(nearGlobalCd>0) nearGlobalCd -= dt;
+  squash = Math.max(0, squash - dt*5.5);
+
+  // 手配度: 時間とスコアで上昇
+  const newStars = clamp(1 + Math.floor(elapsed/42) + Math.floor(score/5200), 1, 5);
+  if(newStars > stars){
+    stars = newStars;
+    showMsg('WANTED ' + '★'.repeat(stars));
+    showToast('🚓 警察が増えた！手配度★'+stars);
+    sfx.wanted();
+  }
+  // 警察スポーン（開始直後は猶予）
+  if(copSpawnTimer>0) copSpawnTimer -= dt;
+  else while(cops.length < stars) spawnCop();
+
+  // ブーストメーター
+  if(isBoosting()){
+    boostMeter -= 27*dt;
+    if(boostMeter<=0){ boostMeter=0; boostLock=true; }
+  } else {
+    if(boostLock && boostMeter>22) boostLock=false;
+    boostMeter = Math.min(100, boostMeter + 3.2*dt);
+  }
+
+  // コンボ減衰
+  if(comboTimer>0) comboTimer -= dt;
+  else comboHeat = Math.max(0, comboHeat - 26*dt);
+  comboMult = clamp(1 + Math.floor(comboHeat/24), 1, 5);
+  if(comboMult>maxCombo) maxCombo = comboMult;
+
+  /* サブステップ: 高速でも壁をすり抜けない (tunneling対策) */
+  const steps = clamp(Math.ceil(car.speed*dt/15), 1, 6);
+  const h = dt/steps;
+  for(let s=0;s<steps;s++){
+    stepPlayer(h);
+    stepCops(h);
+  }
+
+  /* コイン: 磁石 + 取得 */
+  for(const c of coins){
+    c.t += dt*4.4;
+    const dx = car.x-c.x, dy = car.y-c.y;
+    const d = Math.hypot(dx,dy);
+    if(d<125 && d>1){ const pull = (125-d)*7*dt; c.x += dx/d*pull; c.y += dy/d*pull; }
+    if(d<47){
+      stats.coins++;
+      const gain = 100*comboMult;
+      addScore(gain,'coin'); addCombo(6);
+      boostMeter = Math.min(100, boostMeter+8);
+      burst(c.x,c.y,'#ffe600',15,250,5);
+      ring(c.x,c.y,'#ffe600');
+      floater(c.x,c.y-24,'🪙 +'+gain,'#ffe600');
+      sfx.coin();
+      const p = roadPoint(car); c.x=p.x; c.y=p.y;
+    }
+  }
+
+  /* 壊れた物の復活 */
+  for(const p of props){
+    if(p.broken){
+      p.respawn -= dt;
+      if(p.respawn<=0){
+        const pt = roadPoint(car);
+        p.x = clamp(pt.x + rand(-70,70), -WORLD, WORLD);
+        p.y = clamp(pt.y + rand(-70,70), -WORLD, WORLD);
+        p.broken = false;
+      }
+    }
+  }
+
+  /* ニアミス判定（10Hzに間引き） */
+  nearCheckT -= dt;
+  if(nearCheckT<=0){
+    nearCheckT = 0.1;
+    if(car.speed>315 && nearGlobalCd<=0){
+      let nearHit = false;
+      for(const p of cops){
+        const d = Math.hypot(p.x-car.x, p.y-car.y);
+        if(d>56 && d<112 && elapsed-p.lastNear>4){ p.lastNear=elapsed; nearHit=true; break; }
+      }
+      if(!nearHit){
+        for(const b of buildings){
+          if(car.x < b.x-90 || car.x > b.x+b.w+90 || car.y < b.y-90 || car.y > b.y+b.h+90) continue;
+          const d = distToRect(car.x,car.y,b);
+          if(d>23 && d<64 && elapsed-b.lastNear>4){ b.lastNear=elapsed; nearHit=true; break; }
+        }
+      }
+      if(nearHit){
+        stats.near++; nearGlobalCd = 0.95;
+        const gain = 150*comboMult;
+        addScore(gain,'near'); addCombo(18);
+        boostMeter = Math.min(100, boostMeter+12);
+        floater(car.x, car.y-40, '⚡ NEAR MISS +'+gain, '#84ffff');
+        burst(car.x,car.y,'#84ffff',8,190,4);
+        sfx.near();
+      }
+    }
+  }
+
+  /* 逮捕ゲージ: 低速で囲まれた時だけ溜まる */
+  let nearest = 1e9, copsNear = 0;
+  for(const p of cops){
+    if(p.stun>0) continue;
+    const d = Math.hypot(p.x-car.x,p.y-car.y);
+    if(d<nearest) nearest = d;
+    if(d<150) copsNear++;
+  }
+  if(car.speed<115 && nearest<145){
+    const rate = (1-nearest/145)*40 + Math.max(0,copsNear-1)*11 + (car.speed<42?13:0);
+    bustGauge += rate*dt;
+  } else if(car.speed>190 || nearest>240){
+    bustGauge -= 30*dt;
+  } else {
+    bustGauge -= 9*dt;
+  }
+  bustGauge = clamp(bustGauge,0,100);
+  if(bustGauge>=100){ busted(); return; }
+
+  /* ミッション判定 */
+  const m = MISSIONS[missionIdx];
+  if(m.get() - missionBase >= m.target){
+    const reward = (500 + missionIdx*160) * (missionCycle+1);
+    addScore(reward,'mission'); addCombo(20);
+    showToast('🎯 ミッション達成！ +'+reward.toLocaleString());
+    burst(car.x,car.y,'#ffe600',26,340,6);
+    ring(car.x,car.y,'#ffe600');
+    sfx.mission();
+    missionIdx++;
+    if(missionIdx>=MISSIONS.length){ missionIdx=0; missionCycle++; }
+    missionBase = MISSIONS[missionIdx].get();
+    updateMissionHud();
+  }
+
+  /* 排気 / ドリフト煙 / タイヤ痕 */
+  const boosting = isBoosting();
+  exhaustAcc += dt * (boosting?90:(car.speed>60?26:7));
+  while(exhaustAcc>=1){
+    exhaustAcc -= 1;
+    const bx = car.x - Math.cos(car.a)*27, by = car.y - Math.sin(car.a)*27;
+    addPart({x:bx+rand(-4,4), y:by+rand(-4,4),
+      vx:-car.vx*0.22+rand(-26,26), vy:-car.vy*0.22+rand(-26,26),
+      l:0, max:boosting?rand(.22,.4):rand(.4,.8),
+      size:boosting?rand(7,13):rand(5,10),
+      c:boosting?'rgba(0,229,255,':'rgba(170,180,205,',
+      type:boosting?'flame':'smoke', rot:0, vr:0, drag:1.6});
+  }
+  if(car.drifting){
+    smokeAcc += dt*70;
+    while(smokeAcc>=1){
+      smokeAcc -= 1;
+      const side = Math.random()<0.5?-1:1;
+      const px = car.x - Math.cos(car.a)*16 - Math.sin(car.a)*13*side;
+      const py = car.y - Math.sin(car.a)*16 + Math.cos(car.a)*13*side;
+      addPart({x:px,y:py,vx:rand(-36,36)-car.vx*0.12,vy:rand(-36,36)-car.vy*0.12,
+        l:0,max:rand(.55,1.05),size:rand(11,20),c:'rgba(205,212,232,',
+        type:'smoke',rot:0,vr:0,drag:1.8});
+    }
+    skidAcc += dt*60;
+    while(skidAcc>=1){
+      skidAcc -= 1;
+      for(const side of [-1,1]){
+        skids.push({
+          x:car.x - Math.cos(car.a)*16 - Math.sin(car.a)*13*side,
+          y:car.y - Math.sin(car.a)*16 + Math.cos(car.a)*13*side,
+          a:Math.atan2(car.vy,car.vx), l:3.2
+        });
+      }
+      if(skids.length>640) skids.splice(0, skids.length-640);
+    }
+  }
+
+  updateParticles(dt);
+  updateCamera(dt);
+  trauma = Math.max(0, trauma - dt*1.55);
+  updateAudio(nearest);
+
+  hudT -= dt;
+  if(hudT<=0){ hudT = 0.08; updateHud(); }
 }
-function carDraw(px,py,a,col,police){x.save();x.translate(px,py);x.rotate(a);
- x.fillStyle='rgba(0,0,0,.45)';rr(-24,-13+4,52,28,9);x.fill();
- x.fillStyle=col;rr(-26,-14,54,28,10);x.fill();
- x.fillStyle='#0b0e18';rr(-8,-11,20,22,6);x.fill();x.fillStyle='#9be7ff';rr(8,-10,7,20,3);x.fill();
- x.fillStyle='#111';for(let[wx,wy]of[[-17,-15],[15,-15],[-17,11],[15,11]]){rr(wx,wy,13,6,3);x.fill()}
- if(police){x.fillStyle=Math.floor(time*6)%2?'#ff1744':'#2979ff';rr(-4,-6,9,12,3);x.fill();
-  x.fillStyle='#fff';x.font='900 9px system-ui';x.textAlign='center';x.fillText('POLICE',-14,3)}
- x.restore()}
-function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+
+function updateParticles(dt){
+  for(const p of parts){
+    p.l += dt;
+    const dr = Math.exp(-(p.drag||0)*dt);
+    p.vx *= dr; p.vy *= dr;
+    p.x += p.vx*dt; p.y += p.vy*dt;
+    p.rot += (p.vr||0)*dt;
+  }
+  parts = parts.filter(p=>p.l<p.max);
+  for(const s of skids) s.l -= dt;
+  skids = skids.filter(s=>s.l>0);
+  for(const f of floaters){ f.l += dt; f.y -= 46*dt; }
+  floaters = floaters.filter(f=>f.l<f.max);
+}
+
+/* カメラ: deadzone + 速度先読み + 速度でズームアウト */
+function updateCamera(dt){
+  const look = 0.42;
+  let tx = car.x + clamp(car.vx*look,-190,190);
+  let ty = car.y + clamp(car.vy*look,-190,190);
+  const dx = tx-cam.x, dy = ty-cam.y;
+  const d = Math.hypot(dx,dy), dead = 52;
+  if(d > dead){
+    const pull = (d-dead)/d;
+    const k = Math.min(1, 4.6*dt);
+    cam.x += dx*pull*k*1.9;
+    cam.y += dy*pull*k*1.9;
+  }
+  const speedRatio = clamp(car.speed/790,0,1);
+  const targetZoom = baseZoom() * (1 - speedRatio*0.24);
+  cam.zoom = lerp(cam.zoom, targetZoom, Math.min(1, 2.6*dt));
+}
+
+/* ---------------- 描画 ---------------- */
+function rr(x,y,w,h,r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+function drawCar(px,py,a,opts){
+  const police = opts.police;
+  ctx.save();
+  ctx.translate(px,py);
+  // アンダーグロー
+  const glowCol = police ? 'rgba(41,121,255,' : 'rgba(255,46,136,';
+  const g = ctx.createRadialGradient(0,0,4,0,0,52);
+  g.addColorStop(0, glowCol+'0.5)'); g.addColorStop(1, glowCol+'0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0,0,54,34,0,0,TAU); ctx.fill();
+  ctx.rotate(a);
+  if(opts.squash){
+    const s = opts.squash;
+    ctx.scale(1 - s*0.16, 1 + s*0.13);   // squash & stretch
+  }
+  if(opts.blink) ctx.globalAlpha = (Math.floor(elapsed*14)%2===0) ? 0.35 : 0.9;
+  // ヘッドライト
+  const hg = ctx.createLinearGradient(24,0,150,0);
+  hg.addColorStop(0,'rgba(255,244,180,.30)'); hg.addColorStop(1,'rgba(255,244,180,0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.moveTo(24,-11); ctx.lineTo(150,-40); ctx.lineTo(150,40); ctx.lineTo(24,11);
+  ctx.closePath(); ctx.fill();
+  // 影
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  rr(-25,-12,54,29,10); ctx.fill();
+  // タイヤ
+  ctx.fillStyle = '#0a0a10';
+  const steer = opts.steer||0;
+  for(const [wx,wy,front] of [[-18,-16,0],[14,-16,1],[-18,11,0],[14,11,1]]){
+    ctx.save(); ctx.translate(wx+6,wy+3);
+    if(front) ctx.rotate(steer*0.42);
+    rr(-7,-3.5,14,7,3); ctx.fill(); ctx.restore();
+  }
+  // ボディ
+  const bodyGrad = ctx.createLinearGradient(0,-15,0,15);
+  if(police){ bodyGrad.addColorStop(0,'#ffffff'); bodyGrad.addColorStop(.5,'#cfd8e6'); bodyGrad.addColorStop(1,'#8fa0b8'); }
+  else{ bodyGrad.addColorStop(0,'#ff6fae'); bodyGrad.addColorStop(.5,'#ff2e88'); bodyGrad.addColorStop(1,'#c2185b'); }
+  ctx.fillStyle = bodyGrad;
+  rr(-27,-15,56,30,11); ctx.fill();
+  ctx.strokeStyle = police ? 'rgba(20,30,60,.6)' : 'rgba(255,190,220,.75)';
+  ctx.lineWidth = 1.6; ctx.stroke();
+  if(police){
+    ctx.fillStyle = '#141a2c'; rr(-13,-15,24,30,4); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 8.5px system-ui'; ctx.textAlign='center';
+    ctx.fillText('POLICE', -19, 3);
+  } else {
+    ctx.fillStyle = '#00e5ff'; rr(-27,-3.5,56,7,3); ctx.fill();       // レーシングストライプ
+    ctx.fillStyle = '#8e0e4a'; rr(-30,-14,7,28,3); ctx.fill();          // スポイラー
+  }
+  // キャビン
+  ctx.fillStyle = '#0b1020'; rr(-9,-11.5,21,23,7); ctx.fill();
+  ctx.fillStyle = 'rgba(155,231,255,.9)'; rr(7,-10,6,20,3); ctx.fill();
+  ctx.fillStyle = 'rgba(120,180,230,.55)'; rr(-8,-10,5,20,2); ctx.fill();
+  // ライト類
+  ctx.fillStyle = '#fff9c4';
+  ctx.beginPath(); ctx.arc(27,-9,3.2,0,TAU); ctx.arc(27,9,3.2,0,TAU); ctx.fill();
+  ctx.fillStyle = '#ff1744';
+  rr(-28.5,-11,3,6,1.5); ctx.fill(); rr(-28.5,5,3,6,1.5); ctx.fill();
+  if(police){
+    const phase = Math.floor(elapsed*7 + (opts.seed||0))%2===0;
+    ctx.fillStyle = phase ? '#ff1744' : '#5c0a18';
+    rr(-4,-11,9,10,3); ctx.fill();
+    ctx.fillStyle = phase ? '#123a7a' : '#2979ff';
+    rr(-4,1,9,10,3); ctx.fill();
+    const lg = ctx.createRadialGradient(0,0,2,0,0,58);
+    lg.addColorStop(0, phase?'rgba(255,23,68,.4)':'rgba(41,121,255,.4)');
+    lg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.arc(0,0,58,0,TAU); ctx.fill();
+    if(opts.stun){
+      ctx.fillStyle = '#ffe600'; ctx.font='900 15px system-ui'; ctx.textAlign='center';
+      ctx.fillText('💫', 0, -24);
+    }
+  }
+  if(opts.boosting){
+    const fl = 26 + Math.random()*22;
+    const fg = ctx.createLinearGradient(-28,0,-28-fl,0);
+    fg.addColorStop(0,'rgba(255,255,255,.95)');
+    fg.addColorStop(.35,'rgba(0,229,255,.85)');
+    fg.addColorStop(1,'rgba(124,77,255,0)');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-28,-7); ctx.lineTo(-28-fl,0); ctx.lineTo(-28,7);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawProp(p){
+  ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.beginPath(); ctx.ellipse(3,6,20,13,0,0,TAU); ctx.fill();
+  if(p.kind==='crate'){
+    ctx.fillStyle = '#8d5a2b'; rr(-17,-17,34,34,4); ctx.fill();
+    ctx.strokeStyle = '#ffb74d'; ctx.lineWidth=2.4; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-17,-17); ctx.lineTo(17,17); ctx.moveTo(17,-17); ctx.lineTo(-17,17);
+    ctx.strokeStyle = 'rgba(255,183,77,.65)'; ctx.lineWidth=2; ctx.stroke();
+  } else if(p.kind==='barrier'){
+    ctx.fillStyle = '#eceff4'; rr(-24,-9,48,18,4); ctx.fill();
+    ctx.save(); rr(-24,-9,48,18,4); ctx.clip();
+    ctx.fillStyle = '#ff6d00';
+    for(let i=-3;i<4;i++){
+      ctx.beginPath();
+      ctx.moveTo(i*16,-10); ctx.lineTo(i*16+9,-10); ctx.lineTo(i*16+1,10); ctx.lineTo(i*16-8,10);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,145,0,.9)'; ctx.lineWidth=2; rr(-24,-9,48,18,4); ctx.stroke();
+  } else if(p.kind==='cone'){
+    ctx.fillStyle = '#ff6d00';
+    ctx.beginPath(); ctx.moveTo(0,-17); ctx.lineTo(13,13); ctx.lineTo(-13,13); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-7.5,0,15,5);
+    ctx.fillStyle = '#e65100'; rr(-15,11,30,6,2); ctx.fill();
+  } else { // sign: ネオン看板
+    ctx.fillStyle = '#10142a'; rr(-20,-20,40,40,7); ctx.fill();
+    ctx.strokeStyle = p.neon; ctx.lineWidth=3;
+    ctx.shadowColor = p.neon; ctx.shadowBlur = 14;
+    rr(-20,-20,40,40,7); ctx.stroke();
+    ctx.fillStyle = p.neon; ctx.font='900 19px system-ui'; ctx.textAlign='center';
+    ctx.fillText('★',0,7);
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+}
+
 function draw(){
- let camx=car.x-W/2+rand(-shake,shake),camy=car.y-H/2+rand(-shake,shake);
- x.fillStyle='#0a0c14';x.fillRect(0,0,W,H);
- // roads grid
- x.strokeStyle='#1c2033';x.lineWidth=54;x.beginPath();
- for(let gx=Math.floor(camx/420)*420;gx<camx+W+420;gx+=420){x.moveTo(gx-camx,0);x.lineTo(gx-camx,H)}
- for(let gy=Math.floor(camy/420)*420;gy<camy+H+420;gy+=420){x.moveTo(0,gy-camy);x.lineTo(W,gy-camy)}x.stroke();
- x.strokeStyle='#ffe60055';x.lineWidth=2;x.setLineDash([22,26]);x.beginPath();
- for(let gx=Math.floor(camx/420)*420;gx<camx+W+420;gx+=420){x.moveTo(gx-camx,0);x.lineTo(gx-camx,H)}
- for(let gy=Math.floor(camy/420)*420;gy<camy+H+420;gy+=420){x.moveTo(0,gy-camy);x.lineTo(W,gy-camy)}x.stroke();x.setLineDash([]);
- for(let s of skids){x.fillStyle=`rgba(0,0,0,${s.l*.35})`;x.beginPath();x.arc(s.x-camx,s.y-camy,7,0,7);x.fill()}
- for(let b of buildings){let bx=b.x-camx,by=b.y-camy;if(bx>W||by>H||bx+b.w<0||by+b.h<0)continue;
-  x.fillStyle='rgba(0,0,0,.5)';rr(bx+8,by+10,b.w,b.h,14);x.fill();
-  x.fillStyle=b.c;rr(bx,by,b.w,b.h,14);x.fill();x.strokeStyle=b.neon;x.lineWidth=2;x.stroke();
-  x.fillStyle='#ffffff18';for(let wy=by+16;wy<by+b.h-14;wy+=26)for(let wx=bx+16;wx<bx+b.w-14;wx+=26)if((wx*7+wy*13)%5<2)x.fillRect(wx,wy,10,12)}
- for(let c of coins){let px=c.x-camx,py=c.y-camy+Math.sin(c.t)*4;if(px<-30||py<-30||px>W+30||py>H+30)continue;
-  x.save();x.translate(px,py);x.scale(Math.abs(Math.cos(c.t))*.8+.2,1);
-  x.fillStyle='#ffe600';x.beginPath();x.arc(0,0,13,0,7);x.fill();x.fillStyle='#ff9100';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.restore()}
- for(let p of parts){x.globalAlpha=Math.min(1,p.l*2);x.fillStyle=p.c;x.beginPath();x.arc(p.x-camx,p.y-camy,4,0,7);x.fill()}x.globalAlpha=1;
- for(let p of cops)carDraw(p.x-camx,p.y-camy,p.a,'#f5f5f5',1);
- carDraw(car.x-camx,car.y-camy,car.a,'#ff2e88',0);
- // minimap
- let mw=132,mx=W-mw-16,my=H-mw-16;x.fillStyle='rgba(8,10,18,.72)';rr(mx,my,mw,mw,14);x.fill();x.strokeStyle='#ffffff33';x.stroke();
- for(let c of coins){x.fillStyle='#ffe600';x.fillRect(mx+(c.x+WORLD)/(2*WORLD)*mw-1,my+(c.y+WORLD)/(2*WORLD)*mw-1,2,2)}
- for(let p of cops){x.fillStyle='#ff1744';x.beginPath();x.arc(mx+(p.x+WORLD)/(2*WORLD)*mw,my+(p.y+WORLD)/(2*WORLD)*mw,3,0,7);x.fill()}
- x.fillStyle='#fff';x.beginPath();x.arc(mx+(car.x+WORLD)/(2*WORLD)*mw,my+(car.y+WORLD)/(2*WORLD)*mw,4,0,7);x.fill();
- // vignette
- let g=x.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.85);g.addColorStop(0,'#0000');g.addColorStop(1,'#0009');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const t = performance.now()/1000;
+  // trauma^2 × 滑らかなノイズのシェイク
+  const shakeAmp = trauma*trauma*27;
+  const shx = shakeAmp*(Math.sin(t*91.7)*0.6 + Math.sin(t*47.3+1.7)*0.4);
+  const shy = shakeAmp*(Math.cos(t*83.1+0.6)*0.6 + Math.sin(t*53.9+4.1)*0.4);
+
+  ctx.fillStyle = '#080a13'; ctx.fillRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(W/2,H/2);
+  ctx.scale(cam.zoom,cam.zoom);
+  ctx.translate(-cam.x+shx, -cam.y+shy);
+
+  const halfW = W/2/cam.zoom+80, halfH = H/2/cam.zoom+80;
+  const vx0=cam.x-halfW, vx1=cam.x+halfW, vy0=cam.y-halfH, vy1=cam.y+halfH;
+
+  // 街区スラブ（道路はその隙間）
+  ctx.fillStyle = '#101426';
+  for(let gx=Math.floor(vx0/ROAD)*ROAD; gx<vx1; gx+=ROAD)
+    for(let gy=Math.floor(vy0/ROAD)*ROAD; gy<vy1; gy+=ROAD)
+      ctx.fillRect(gx+62, gy+62, ROAD-124, ROAD-124);
+  // 道路センターライン
+  ctx.strokeStyle = 'rgba(255,230,0,.4)'; ctx.lineWidth=3; ctx.setLineDash([26,30]);
+  ctx.beginPath();
+  for(let gx=Math.ceil(vx0/ROAD)*ROAD; gx<vx1; gx+=ROAD){ ctx.moveTo(gx,vy0); ctx.lineTo(gx,vy1); }
+  for(let gy=Math.ceil(vy0/ROAD)*ROAD; gy<vy1; gy+=ROAD){ ctx.moveTo(vx0,gy); ctx.lineTo(vx1,gy); }
+  ctx.stroke(); ctx.setLineDash([]);
+  // 道路脇ネオンライン
+  ctx.lineWidth=2;
+  for(let gx=Math.ceil(vx0/ROAD)*ROAD; gx<vx1; gx+=ROAD){
+    ctx.strokeStyle = 'rgba(0,229,255,.16)';
+    ctx.beginPath(); ctx.moveTo(gx-60,vy0); ctx.lineTo(gx-60,vy1);
+    ctx.moveTo(gx+60,vy0); ctx.lineTo(gx+60,vy1); ctx.stroke();
+  }
+  for(let gy=Math.ceil(vy0/ROAD)*ROAD; gy<vy1; gy+=ROAD){
+    ctx.strokeStyle = 'rgba(255,46,136,.13)';
+    ctx.beginPath(); ctx.moveTo(vx0,gy-60); ctx.lineTo(vx1,gy-60);
+    ctx.moveTo(vx0,gy+60); ctx.lineTo(vx1,gy+60); ctx.stroke();
+  }
+  // ワールド境界
+  ctx.strokeStyle = 'rgba(255,46,136,.85)'; ctx.lineWidth=5;
+  ctx.shadowColor = '#ff2e88'; ctx.shadowBlur = 16;
+  ctx.strokeRect(-WORLD,-WORLD,WORLD*2,WORLD*2);
+  ctx.shadowBlur = 0;
+
+  // タイヤ痕
+  for(const s of skids){
+    if(s.x<vx0||s.x>vx1||s.y<vy0||s.y>vy1) continue;
+    ctx.save(); ctx.translate(s.x,s.y); ctx.rotate(s.a);
+    ctx.fillStyle = `rgba(4,4,8,${clamp(s.l/3.2,0,1)*0.55})`;
+    rr(-9,-3.4,18,6.8,3); ctx.fill();
+    ctx.restore();
+  }
+
+  // 建物（画面外カリング）
+  for(const b of buildings){
+    if(b.x+b.w<vx0||b.x>vx1||b.y+b.h<vy0||b.y>vy1) continue;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    rr(b.x+9,b.y+12,b.w,b.h,15); ctx.fill();
+    ctx.fillStyle = b.c;
+    rr(b.x,b.y,b.w,b.h,15); ctx.fill();
+    ctx.strokeStyle = b.neon; ctx.lineWidth=2.2;
+    ctx.shadowColor = b.neon; ctx.shadowBlur = 10;
+    ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,.045)';
+    rr(b.x+12,b.y+12,b.w-24,b.h-24,11); ctx.fill();
+    for(const [wx,wy,wc] of b.wins){
+      ctx.fillStyle = wc;
+      ctx.fillRect(b.x+wx, b.y+wy, 11, 13);
+    }
+  }
+
+  // 破壊できる物
+  for(const p of props){
+    if(p.broken||p.x<vx0||p.x>vx1||p.y<vy0||p.y>vy1) continue;
+    drawProp(p);
+  }
+
+  // コイン
+  for(const c of coins){
+    if(c.x<vx0||c.x>vx1||c.y<vy0||c.y>vy1) continue;
+    const bob = Math.sin(c.t)*4;
+    ctx.save(); ctx.translate(c.x,c.y+bob);
+    const gg = ctx.createRadialGradient(0,0,2,0,0,30);
+    gg.addColorStop(0,'rgba(255,230,0,.5)'); gg.addColorStop(1,'rgba(255,230,0,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(0,0,30,0,TAU); ctx.fill();
+    ctx.scale(Math.abs(Math.cos(c.t))*0.82+0.18, 1);
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath(); ctx.arc(0,0,13.5,0,TAU); ctx.fill();
+    ctx.fillStyle = '#ff9100';
+    ctx.beginPath(); ctx.arc(0,0,9,0,TAU); ctx.fill();
+    ctx.fillStyle = '#fff59d'; ctx.font='900 11px system-ui'; ctx.textAlign='center';
+    ctx.fillText('★',0,4);
+    ctx.restore();
+  }
+
+  // パーティクル（寿命でサイズ/透明度が変化）
+  for(const p of parts){
+    if(p.x<vx0-60||p.x>vx1+60||p.y<vy0-60||p.y>vy1+60) continue;
+    const lt = clamp(p.l/p.max,0,1);          // 0→1
+    const fade = 1-lt;
+    if(p.type==='smoke'){
+      ctx.fillStyle = p.c + (fade*0.34) + ')';
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size*(0.55+lt*1.25),0,TAU); ctx.fill();
+    } else if(p.type==='flame'){
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = p.c + (fade*0.75) + ')';
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.size*(1-lt*0.7),0,TAU); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    } else if(p.type==='ring'){
+      ctx.strokeStyle = p.c; ctx.globalAlpha = fade*0.85;
+      ctx.lineWidth = 3.5*(1-lt)+0.6;
+      ctx.beginPath(); ctx.arc(p.x,p.y,10+easeOutBack(lt)*62,0,TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if(p.type==='debris'){
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = p.c;
+      const s = p.size*(1-lt*0.45);
+      ctx.fillRect(-s/2,-s/2,s,s*0.72);
+      ctx.restore(); ctx.globalAlpha = 1;
+    } else { // spark: 速度方向のストリーク
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = p.c; ctx.globalAlpha = fade;
+      ctx.lineWidth = Math.max(1, p.size*0.55*fade);
+      ctx.beginPath();
+      ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x-p.vx*0.035, p.y-p.vy*0.035);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  }
+
+  // 警察 → プレイヤー
+  for(const p of cops){
+    if(p.x<vx0-90||p.x>vx1+90||p.y<vy0-90||p.y>vy1+90) continue;
+    drawCar(p.x,p.y,p.a,{police:true, seed:p.seed, stun:p.stun>0});
+  }
+  if(car){
+    drawCar(car.x,car.y,car.a,{
+      police:false, steer:car.steerVis,
+      squash:squash, blink:invuln>0 && state==='playing',
+      boosting:isBoosting()
+    });
+  }
+
+  // フローティングテキスト
+  ctx.textAlign = 'center';
+  for(const f of floaters){
+    const lt = clamp(f.l/f.max,0,1);
+    const sc = easeOutBack(clamp(lt*3.2,0,1));
+    ctx.save(); ctx.translate(f.x,f.y); ctx.scale(sc,sc);
+    ctx.globalAlpha = 1 - Math.max(0, lt-0.55)/0.45;
+    ctx.font = '900 19px system-ui';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+    ctx.strokeText(f.text,0,0);
+    ctx.fillStyle = f.col; ctx.fillText(f.text,0,0);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  /* --- 画面空間エフェクト --- */
+  // 速度線
+  if(car && state==='playing' && car.speed>430){
+    const inten = clamp((car.speed-430)/360,0,1);
+    ctx.strokeStyle = `rgba(190,240,255,${0.10+inten*0.30})`;
+    ctx.lineWidth = 2;
+    const va = Math.atan2(car.vy,car.vx);
+    ctx.beginPath();
+    for(let i=0;i<26;i++){
+      const seed = i*137.5 + Math.floor(t*22)*61.7;
+      const rx = ((seed*7919)%W+W)%W, ry = ((seed*104729)%H+H)%H;
+      const dx = rx-W/2, dy = ry-H/2;
+      const distC = Math.hypot(dx,dy);
+      if(distC < Math.min(W,H)*0.34) continue;
+      const len = 26+inten*66;
+      ctx.moveTo(rx,ry);
+      ctx.lineTo(rx-Math.cos(va)*len, ry-Math.sin(va)*len);
+    }
+    ctx.stroke();
+  }
+  // 逮捕警告の赤い縁
+  if(state==='playing' && bustGauge>4){
+    const a = clamp(bustGauge/100,0,1) * (0.34 + Math.sin(t*9)*0.14);
+    const g = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.72);
+    g.addColorStop(0,'rgba(255,23,68,0)');
+    g.addColorStop(1,`rgba(255,23,68,${a})`);
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  }
+  // ビネット
+  const vg = ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.78);
+  vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.52)');
+  ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+
+  if(state==='playing' || state==='paused' || state==='over') drawRadar(t);
 }
-</script></body></html>
+
+/* ローカルレーダー（半径1400m圏） */
+function drawRadar(t){
+  const R = W<640 ? 40 : 50;
+  const cx = W - R - 14, cy = (W<640?118:128) + R*0.4;
+  const RANGE = 1450;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.clip();
+  ctx.fillStyle = 'rgba(7,12,24,.72)'; ctx.fillRect(cx-R,cy-R,R*2,R*2);
+  ctx.strokeStyle = 'rgba(0,229,255,.22)'; ctx.lineWidth=1;
+  for(const rr2 of [R*0.38,R*0.7]){
+    ctx.beginPath(); ctx.arc(cx,cy,rr2,0,TAU); ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx-R,cy); ctx.lineTo(cx+R,cy);
+  ctx.moveTo(cx,cy-R); ctx.lineTo(cx,cy+R); ctx.stroke();
+  const plot = (x,y)=>{
+    let dx=(x-car.x)/RANGE*R, dy=(y-car.y)/RANGE*R;
+    const d=Math.hypot(dx,dy);
+    if(d>R-5){ dx=dx/d*(R-5); dy=dy/d*(R-5); }
+    return [cx+dx, cy+dy];
+  };
+  ctx.fillStyle = 'rgba(255,230,0,.9)';
+  for(const c of coins){
+    if(Math.abs(c.x-car.x)>RANGE||Math.abs(c.y-car.y)>RANGE) continue;
+    const [px,py] = plot(c.x,c.y);
+    ctx.fillRect(px-1.4,py-1.4,2.8,2.8);
+  }
+  for(const p of cops){
+    const [px,py] = plot(p.x,p.y);
+    ctx.fillStyle = (Math.floor(t*5)%2===0)?'#ff1744':'#2979ff';
+    ctx.beginPath(); ctx.arc(px,py,3.6,0,TAU); ctx.fill();
+  }
+  // 自車（向きつき三角）
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(car.a);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(7,0); ctx.lineTo(-5,-4.6); ctx.lineTo(-5,4.6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,229,255,.5)'; ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.stroke();
+}
+
+/* ---------------- メインループ ---------------- */
+resetGame();
+state = 'menu';
+document.body.dataset.state = 'menu';
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  let dt = Math.min(0.05, (now-last)/1000);
+  last = now;
+  if(hitStop>0){               // hit stop: 一瞬だけ時間を止める
+    hitStop -= dt;
+    dt *= 0.06;
+  }
+  update(dt);
+  draw();
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
