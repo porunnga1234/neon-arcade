@@ -216,7 +216,7 @@ kbd{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(
   <div id="msg"></div>
   <div id="hint">画面を長押し → 離してグラップル発射</div>
   <a id="backLink" href="index.html">← ゲーム一覧</a>
-  <div id="help"><kbd>A</kbd><kbd>D</kbd> 移動　<kbd>Space</kbd> ジャンプ×2　マウス長押し→離す：グラップル　<kbd>Shift</kbd> ダッシュ　<kbd>R</kbd> リスタート</div>
+  <div id="help"><kbd>A</kbd><kbd>D</kbd> 移動　<kbd>Space</kbd> ジャンプ×2　マウス長押し→離す：グラップル　<kbd>Shift</kbd> ダッシュ（ダッシュ中に<kbd>Space</kbd>でダッシュジャンプ）　<kbd>R</kbd> リスタート</div>
 
   <div id="stickBase"><div id="stickKnob"></div></div>
   <div class="btns">
@@ -513,7 +513,7 @@ const keys={};
 let jumpHeld=false,dashHeld=false;
 const joy={x:0,y:0,id:null,ox:0,oy:0};
 const btnState={jump:false,dash:false};
-function pressJump(){if(state==='playing')p.jbuf=0.12;}
+function pressJump(){if(state==='playing')p.jbuf=0.16;}  // generous buffer so dash->jump chains never drop
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
@@ -553,7 +553,7 @@ function fireGrapple(){
   sfx.fire();setTimeout(()=>sfx.latch(),70);
   burst(cand.x,cand.y,'#ffe600',10,190,{g:120});
   ring(cand.x,cand.y,'rgba(255,230,0,.8)',44);
-  p.jumps=Math.max(p.jumps,1);
+  p.jumps=Math.max(p.jumps,1);p.dashCd=Math.min(p.dashCd,.15);
 }
 function releaseGrapple(boost){
   if(!grapple)return;grapple=null;
@@ -612,13 +612,17 @@ function moveKnob(dx,dy){
   $('stickKnob').style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
 }
 /* big touch buttons (multi-touch safe) */
+const btnPointers={jump:new Set(),dash:new Set()};
 for(const[name,id]of[['jump','btnJump'],['dash','btnDash']]){
   const b=$(id);
   const on=e=>{e.preventDefault();e.stopPropagation();audioInit();
+    btnPointers[name].add(e.pointerId);
     btnState[name]=true;b.classList.add('pressed');
     if(name==='jump')pressJump();
     try{b.setPointerCapture(e.pointerId);}catch(err){}};
-  const off=e=>{btnState[name]=false;b.classList.remove('pressed');};
+  const off=e=>{btnPointers[name].delete(e.pointerId);
+    btnState[name]=btnPointers[name].size>0;
+    if(!btnState[name])b.classList.remove('pressed');};
   b.addEventListener('pointerdown',on);
   b.addEventListener('pointerup',off);
   b.addEventListener('pointercancel',off);
@@ -796,9 +800,11 @@ function update(dt,realDt){
   const dashKey=keys.shift||keys.k||btnState.dash;
   p.dashCd-=dt;p.inv-=dt;
   if(dashKey&&!dashHeld&&p.dashCd<=0&&p.dashT<=0){
-    p.dashT=.17;p.dashCd=.72;p.inv=Math.max(p.inv,.24);
+    p.dashT=.17;p.dashCd=.55;p.inv=Math.max(p.inv,.24);
     const up=(joy.y<-0.55||keys.w&&!p.ground)?-0.38:0;
-    p.vx=p.face*1060;p.vy=Math.min(p.vy,up*1060-40);
+    p.vx=p.face*1060;
+    // never kill a jump already in progress: keep strong upward velocity (jump -> air dash)
+    if(p.vy>-260)p.vy=Math.min(p.vy,up*1060-40);
     releaseGrapple(false);sfx.dash();addTrauma(.12);
     burst(p.x-p.face*16,p.y,'#22d3ee',14,220,{g:60,vx:-p.face*180});
   }
@@ -806,7 +812,10 @@ function update(dt,realDt){
 
   // horizontal accel / friction (soft speed cap so swing speed survives)
   const accel=p.ground?3200:2150,cap=575;
-  if(p.dashT>0){p.dashT-=dt;p.vy*=Math.exp(-7*dt);}
+  if(p.dashT>0){p.dashT-=dt;
+    if(p.vy>0)p.vy*=Math.exp(-7*dt);        // hover: brake the fall only
+    else p.vy+=1980*0.55*dt;                // rising: gentle gravity, jump arc survives
+  }
   else{
     if(move){
       const target=move*cap;
@@ -827,14 +836,19 @@ function update(dt,realDt){
   p.jbuf-=dt;
   p.coyote=p.ground?0.12:p.coyote-dt;
   if(p.jbuf>0){
+    const dashJump=p.dashT>0;
+    if(dashJump){p.dashT=0;p.vx*=1.06;p.inv=Math.max(p.inv,.18);} // dash -> jump keeps the speed
     if(grapple){ // jump-release: fling off the rope
       releaseGrapple(true);p.jbuf=0;p.squash=1.3;p.jumps=Math.max(p.jumps,1);
+      p.dashCd=Math.min(p.dashCd,.15);
     }else if(p.coyote>0){
-      p.vy=-835;p.jbuf=0;p.coyote=0;p.ground=0;p.stand=null;p.squash=1.3;sfx.jump();
-      burst(p.x,p.y+p.r,'rgba(255,255,255,.9)',7,150,{g:300,vy:60});
+      p.vy=dashJump?-875:-835;p.jbuf=0;p.coyote=0;p.ground=0;p.stand=null;p.squash=1.3;sfx.jump();
+      burst(p.x,p.y+p.r,dashJump?'rgba(34,211,238,.95)':'rgba(255,255,255,.9)',dashJump?14:7,190,{g:300,vy:60});
+      if(dashJump)ring(p.x,p.y+p.r+4,'rgba(34,211,238,.8)',52);
     }else if(p.jumps>0){
-      p.jumps--;p.vy=-765;p.jbuf=0;p.squash=1.34;sfx.djump();
-      ring(p.x,p.y+p.r+4,'rgba(255,255,255,.75)',46);
+      p.jumps--;p.vy=dashJump?-805:-765;p.jbuf=0;p.squash=1.34;sfx.djump();
+      p.dashCd=Math.min(p.dashCd,.18); // double jump re-arms air dash soon after
+      ring(p.x,p.y+p.r+4,dashJump?'rgba(34,211,238,.85)':'rgba(255,255,255,.75)',46);
     }
   }
   if(!jumpKey&&jumpHeld&&p.vy<-330)p.vy=-330;   // jump cut on release
@@ -879,7 +893,7 @@ function update(dt,realDt){
         burst(p.x,topY,'rgba(255,255,255,.85)',impact>760?16:9,210,{g:420,vy:-40});}
       else sfx.land(false);
     }
-    p.y=topY-p.r;p.vy=0;p.ground=1;p.stand=plat;p.jumps=1;
+    p.y=topY-p.r;p.vy=0;p.ground=1;p.stand=plat;p.jumps=1;p.dashCd=Math.min(p.dashCd,.12);
   }
   if(p.vy>=-40){
     for(const pl of plats){
