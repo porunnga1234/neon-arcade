@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON ARCADE — ブラウザゲーム2本</title><style>
+*{box-sizing:border-box;margin:0}body{background:#07080d;color:#f4f4f5;font-family:system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:56px 22px 72px}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.24em;color:#8b8f98;display:flex;align-items:center;gap:9px}
+.dot{width:7px;height:7px;border-radius:50%;background:#22c55e}
+h1{font-size:clamp(40px,7vw,72px);font-weight:560;letter-spacing:-.035em;line-height:1.05;margin:18px 0 14px}
+h1 em{font-family:Georgia,serif;font-style:italic;font-weight:500;color:#9aa0aa}
+.lede{color:#a6a9b0;font-size:16.5px;line-height:1.75;max-width:560px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px}
+a.card{display:block;text-decoration:none;color:inherit;border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:12px;background:#10121c;transition:transform .35s cubic-bezier(.34,1.4,.4,1),border-color .3s}
+a.card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.32)}
+.thumb{border-radius:16px;aspect-ratio:16/10;display:grid;place-items:center;position:relative;overflow:hidden}
+.thumb .glyph{font-size:76px;font-weight:800;letter-spacing:-.03em}
+.t1{background:linear-gradient(140deg,#1a0b24,#3b0f2e 55%,#0b1e33);color:#ff2e88}
+.t2{background:linear-gradient(160deg,#1b2a6b,#4a3a8c 55%,#ff7e5f);color:#ffe600}
+.tag{position:absolute;top:12px;right:12px;background:#fff;color:#111;font-size:10px;font-weight:800;letter-spacing:.14em;border-radius:999px;padding:5px 10px}
+.meta{padding:18px 8px 10px}.meta h2{font-size:22px;font-weight:650;letter-spacing:-.01em}
+.meta p{color:#a6a9b0;font-size:14px;line-height:1.7;margin-top:7px}
+.play{display:inline-block;margin-top:16px;background:#fff;color:#111;font-weight:700;font-size:14px;border-radius:999px;padding:11px 22px}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);color:#6e7278;font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding-top:36px}}
+</style></head><body><div class="wrap">
+<div class="eyebrow"><span class="dot"></span>NEON ARCADE</div>
+<h1>自由に動き回れる<br><em>browser games</em> 2本。</h1>
+<p class="lede">インストール不要、スマホでもPCでも全画面で遊べる。ドリフトで警察から逃げるか、グラップルで空島を飛び回るか。</p>
+<div class="grid">
+<a class="card" href="neon-drift-city.html">
+  <div class="thumb t1"><span class="glyph">DRIFT</span><span class="tag">OPEN WORLD</span></div>
+  <div class="meta"><h2>NEON DRIFT CITY</h2>
+  <p>夜の街を自由にドリフト。コインを集めると手配度★が上がり警察が増える。高速体当たりで警察を吹っ飛ばせ。</p>
+  <span class="play">遊ぶ →</span></div>
+</a>
+<a class="card" href="grapple-skyfall.html">
+  <div class="thumb t2"><span class="glyph">SWING</span><span class="tag">ACTION</span></div>
+  <div class="meta"><h2>GRAPPLE SKYFALL</h2>
+  <p>グラップルで空島をスイング。2段ジャンプとダッシュ、箱は体当たりで破壊。星を集めてゴールまでタイムアタック。</p>
+  <span class="play">遊ぶ →</span></div>
+</a>
+</div>
+<footer><span>NEON ARCADE</span><span>スマホ：スティック＋ボタン　PC：キーボード＋マウス</span></footer>
+</div></body></html>

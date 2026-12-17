@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEON DRIFT CITY</title><style>
+*{box-sizing:border-box;margin:0}body{background:#07080d;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+#wrap{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
+.card{background:rgba(10,12,20,.62);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:10px 14px;backdrop-filter:blur(8px)}
+h1{font-size:18px;letter-spacing:.12em}small{opacity:.75}.big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+#msg{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:clamp(22px,5vw,44px);font-weight:900;letter-spacing:.08em;text-shadow:0 4px 30px #000;opacity:0;transition:.3s;pointer-events:none;text-align:center}
+#stick{position:absolute;left:22px;bottom:24px;width:118px;height:118px;border-radius:50%;border:1px solid #ffffff44;background:#ffffff14}
+#knob{position:absolute;left:39px;top:39px;width:40px;height:40px;border-radius:50%;background:#fff}
+.btns{position:absolute;right:20px;bottom:24px;display:flex;gap:10px}button{width:68px;height:68px;border-radius:50%;border:1px solid #ffffff55;background:#ffffff22;color:#fff;font-weight:800}
+button:active{background:#ff2e88}
+#help{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.8;white-space:nowrap}
+@media(max-width:640px){#help{display:none}h1{font-size:14px}}
+</style></head><body><div id="wrap"><canvas id="c"></canvas>
+<div class="hud"><div class="card"><h1>NEON DRIFT CITY</h1><small>自由に走って、コインを集めて、警察から逃げ切れ</small></div>
+<div class="card" style="text-align:right"><div class="big"><span id="score">0</span> <small>pts</small></div><small>★ <span id="stars">0</span>　速度 <span id="speed">0</span> km/h　ベスト <span id="best">0</span></small></div></div>
+<div id="msg"></div><div id="stick"><div id="knob"></div></div>
+<div class="btns"><button id="brake">BRAKE</button><button id="boost">BOOST</button></div>
+<a href="index.html" style="position:absolute;left:14px;bottom:14px;color:#fff;opacity:.85;font-size:13px">← ゲーム一覧</a><div id="help">WASD / 矢印キー：運転　Shift：ブースト　Space：ドリフト　R：リスポーン</div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,DPR;
+function rs(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',rs);rs();
+const WORLD=3600,keys={},rand=(a,b)=>a+Math.random()*(b-a);
+let buildings=[],coins=[],cops=[],parts=[],skids=[];
+for(let i=0;i<150;i++){let bx=rand(-WORLD,WORLD),by=rand(-WORLD,WORLD);if(Math.abs(bx)<260&&Math.abs(by)<260)continue;
+ buildings.push({x:bx,y:by,w:rand(90,240),h:rand(90,240),c:['#171b2e','#1d1730','#12222e','#241a24'][i%4],neon:['#ff2e88','#00e5ff','#ffe600','#7c4dff'][i%4]})}
+function spawnCoins(){coins=[];for(let i=0;i<70;i++)coins.push({x:rand(-WORLD,WORLD),y:rand(-WORLD,WORLD),r:13,t:rand(0,6)})}spawnCoins();
+let car,score,stars,time,shake,msgT,best=+localStorage.getItem('ndc_best')||0;
+function reset(){car={x:0,y:0,a:-Math.PI/2,vx:0,vy:0};score=0;stars=0;time=0;shake=0;cops=[];parts=[];skids=[];spawnCoins();show('GO!')}reset();
+function show(s){let m=document.getElementById('msg');m.textContent=s;m.style.opacity=1;msgT=1.6}
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' ')keys.space=1;if(e.key.toLowerCase()==='r')reset();if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0;if(e.key===' ')keys.space=0});
+// touch
+let joy={x:0,y:0},touchBtn={};
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+function stickMove(e){let r=stick.getBoundingClientRect(),cx=r.left+59,cy=r.top+59,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy),m=Math.min(d,42);
+ if(d>0){dx=dx/d*m;dy=dy/d*m}joy.x=dx/42;joy.y=dy/42;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.buttons)stickMove(e)});
+stick.addEventListener('pointerup',()=>{joy={x:0,y:0};knob.style.transform=''});
+for(let id of['boost','brake']){let b=document.getElementById(id);
+ b.addEventListener('pointerdown',e=>{e.preventDefault();touchBtn[id]=1});b.addEventListener('pointerup',()=>touchBtn[id]=0);b.addEventListener('pointerleave',()=>touchBtn[id]=0)}
+function burst(px,py,col,n=14){for(let i=0;i<n;i++)parts.push({x:px,y:py,vx:rand(-220,220),vy:rand(-220,220),l:rand(.3,.8),c:col})}
+let last=performance.now();
+function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;time+=dt;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function update(dt){
+ let up=keys.w||keys.arrowup||joy.y<-.25,down=keys.s||keys.arrowdown||joy.y>.25,
+     left=keys.a||keys.arrowleft||joy.x<-.25,right=keys.d||keys.arrowright||joy.x>.25;
+ let boost=keys.shift||touchBtn.boost,drift=keys.space||touchBtn.brake;
+ let speed=Math.hypot(car.vx,car.vy),dirx=Math.cos(car.a),diry=Math.sin(car.a);
+ let fwd=car.vx*dirx+car.vy*diry;
+ if(up){car.vx+=dirx*(boost?900:560)*dt;car.vy+=diry*(boost?900:560)*dt;if(boost&&Math.random()<.7)parts.push({x:car.x-dirx*28,y:car.y-diry*28,vx:-dirx*160+rand(-40,40),vy:-diry*160+rand(-40,40),l:.35,c:'#00e5ff'})}
+ if(down){car.vx-=dirx*420*dt;car.vy-=diry*420*dt}
+ let steer=(left?-1:0)+(right?1:0);if(Math.abs(joy.x)>.25)steer=joy.x;
+ car.a+=steer*dt*(drift?3.4:2.2)*Math.min(1,Math.abs(fwd)/180)*(fwd<0?-1:1);
+ // grip: kill lateral velocity (less when drifting)
+ let latx=car.vx-dirx*fwd,laty=car.vy-diry*fwd,grip=drift?1.6:7;
+ car.vx-=latx*Math.min(1,grip*dt);car.vy-=laty*Math.min(1,grip*dt);
+ let drag=drift?.35:.22;car.vx*=Math.exp(-drag*dt);car.vy*=Math.exp(-drag*dt);
+ car.x+=car.vx*dt;car.y+=car.vy*dt;
+ car.x=Math.max(-WORLD,Math.min(WORLD,car.x));car.y=Math.max(-WORLD,Math.min(WORLD,car.y));
+ if(drift&&speed>240){score+=dt*30;skids.push({x:car.x,y:car.y,l:2.2});if(skids.length>500)skids.shift()}
+ for(let b of buildings){if(car.x>b.x-18&&car.x<b.x+b.w+18&&car.y>b.y-18&&car.y<b.y+b.h+18){
+   let dl=car.x-(b.x-18),dr=(b.x+b.w+18)-car.x,du=car.y-(b.y-18),dd=(b.y+b.h+18)-car.y,m=Math.min(dl,dr,du,dd);
+   if(m===dl)car.x=b.x-18;else if(m===dr)car.x=b.x+b.w+18;else if(m===du)car.y=b.y-18;else car.y=b.y+b.h+18;
+   if(speed>260){shake=Math.min(14,speed/45);burst(car.x,car.y,'#ffd54f',18);stars=Math.min(5,stars+1);show('CRASH! ★'+stars)}
+   car.vx*=-.35;car.vy*=-.35}}
+ for(let c of coins){c.t+=dt*4;if(Math.hypot(c.x-car.x,c.y-car.y)<42){c.x=rand(-WORLD,WORLD);c.y=rand(-WORLD,WORLD);score+=100;burst(car.x,car.y,'#ffe600',16);
+   if(Math.floor(score/500)>stars){stars=Math.min(5,Math.floor(score/500));if(stars)show('WANTED ★'+stars)}}}
+ // cops
+ let want=Math.min(5,stars);while(cops.length<want)cops.push({x:car.x+rand(-900,900),y:car.y+rand(-900,900),a:0,vx:0,vy:0});
+ cops=cops.slice(0,want);
+ for(let p of cops){let dx=car.x-p.x,dy=car.y-p.y,d=Math.hypot(dx,dy)||1;p.a=Math.atan2(dy,dx);
+  p.vx+=dx/d*520*dt;p.vy+=dy/d*520*dt;p.vx*=Math.exp(-.5*dt);p.vy*=Math.exp(-.5*dt);p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(d<46){if(speed>330){burst(p.x,p.y,'#ff5252',26);p.x=car.x+rand(-1200,1200);p.y=car.y+rand(-1200,1200);score+=250;show('COP DOWN +250');shake=10}
+   else{show('BUSTED!');best=Math.max(best,Math.floor(score));localStorage.setItem('ndc_best',best);setTimeout(reset,900);car.vx=car.vy=0}}}
+ for(let p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}parts=parts.filter(p=>p.l>0);
+ for(let s of skids)s.l-=dt;skids=skids.filter(s=>s.l>0);
+ shake*=Math.exp(-6*dt);if(msgT>0){msgT-=dt;if(msgT<=0)document.getElementById('msg').style.opacity=0}
+ document.getElementById('score').textContent=Math.floor(score);
+ document.getElementById('stars').textContent=stars;document.getElementById('best').textContent=best;
+ document.getElementById('speed').textContent=Math.round(speed*.36);
+}
+function carDraw(px,py,a,col,police){x.save();x.translate(px,py);x.rotate(a);
+ x.fillStyle='rgba(0,0,0,.45)';rr(-24,-13+4,52,28,9);x.fill();
+ x.fillStyle=col;rr(-26,-14,54,28,10);x.fill();
+ x.fillStyle='#0b0e18';rr(-8,-11,20,22,6);x.fill();x.fillStyle='#9be7ff';rr(8,-10,7,20,3);x.fill();
+ x.fillStyle='#111';for(let[wx,wy]of[[-17,-15],[15,-15],[-17,11],[15,11]]){rr(wx,wy,13,6,3);x.fill()}
+ if(police){x.fillStyle=Math.floor(time*6)%2?'#ff1744':'#2979ff';rr(-4,-6,9,12,3);x.fill();
+  x.fillStyle='#fff';x.font='900 9px system-ui';x.textAlign='center';x.fillText('POLICE',-14,3)}
+ x.restore()}
+function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+function draw(){
+ let camx=car.x-W/2+rand(-shake,shake),camy=car.y-H/2+rand(-shake,shake);
+ x.fillStyle='#0a0c14';x.fillRect(0,0,W,H);
+ // roads grid
+ x.strokeStyle='#1c2033';x.lineWidth=54;x.beginPath();
+ for(let gx=Math.floor(camx/420)*420;gx<camx+W+420;gx+=420){x.moveTo(gx-camx,0);x.lineTo(gx-camx,H)}
+ for(let gy=Math.floor(camy/420)*420;gy<camy+H+420;gy+=420){x.moveTo(0,gy-camy);x.lineTo(W,gy-camy)}x.stroke();
+ x.strokeStyle='#ffe60055';x.lineWidth=2;x.setLineDash([22,26]);x.beginPath();
+ for(let gx=Math.floor(camx/420)*420;gx<camx+W+420;gx+=420){x.moveTo(gx-camx,0);x.lineTo(gx-camx,H)}
+ for(let gy=Math.floor(camy/420)*420;gy<camy+H+420;gy+=420){x.moveTo(0,gy-camy);x.lineTo(W,gy-camy)}x.stroke();x.setLineDash([]);
+ for(let s of skids){x.fillStyle=`rgba(0,0,0,${s.l*.35})`;x.beginPath();x.arc(s.x-camx,s.y-camy,7,0,7);x.fill()}
+ for(let b of buildings){let bx=b.x-camx,by=b.y-camy;if(bx>W||by>H||bx+b.w<0||by+b.h<0)continue;
+  x.fillStyle='rgba(0,0,0,.5)';rr(bx+8,by+10,b.w,b.h,14);x.fill();
+  x.fillStyle=b.c;rr(bx,by,b.w,b.h,14);x.fill();x.strokeStyle=b.neon;x.lineWidth=2;x.stroke();
+  x.fillStyle='#ffffff18';for(let wy=by+16;wy<by+b.h-14;wy+=26)for(let wx=bx+16;wx<bx+b.w-14;wx+=26)if((wx*7+wy*13)%5<2)x.fillRect(wx,wy,10,12)}
+ for(let c of coins){let px=c.x-camx,py=c.y-camy+Math.sin(c.t)*4;if(px<-30||py<-30||px>W+30||py>H+30)continue;
+  x.save();x.translate(px,py);x.scale(Math.abs(Math.cos(c.t))*.8+.2,1);
+  x.fillStyle='#ffe600';x.beginPath();x.arc(0,0,13,0,7);x.fill();x.fillStyle='#ff9100';x.beginPath();x.arc(0,0,8,0,7);x.fill();x.restore()}
+ for(let p of parts){x.globalAlpha=Math.min(1,p.l*2);x.fillStyle=p.c;x.beginPath();x.arc(p.x-camx,p.y-camy,4,0,7);x.fill()}x.globalAlpha=1;
+ for(let p of cops)carDraw(p.x-camx,p.y-camy,p.a,'#f5f5f5',1);
+ carDraw(car.x-camx,car.y-camy,car.a,'#ff2e88',0);
+ // minimap
+ let mw=132,mx=W-mw-16,my=H-mw-16;x.fillStyle='rgba(8,10,18,.72)';rr(mx,my,mw,mw,14);x.fill();x.strokeStyle='#ffffff33';x.stroke();
+ for(let c of coins){x.fillStyle='#ffe600';x.fillRect(mx+(c.x+WORLD)/(2*WORLD)*mw-1,my+(c.y+WORLD)/(2*WORLD)*mw-1,2,2)}
+ for(let p of cops){x.fillStyle='#ff1744';x.beginPath();x.arc(mx+(p.x+WORLD)/(2*WORLD)*mw,my+(p.y+WORLD)/(2*WORLD)*mw,3,0,7);x.fill()}
+ x.fillStyle='#fff';x.beginPath();x.arc(mx+(car.x+WORLD)/(2*WORLD)*mw,my+(car.y+WORLD)/(2*WORLD)*mw,4,0,7);x.fill();
+ // vignette
+ let g=x.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,H*.85);g.addColorStop(0,'#0000');g.addColorStop(1,'#0009');x.fillStyle=g;x.fillRect(0,0,W,H);
+}
+</script></body></html>
