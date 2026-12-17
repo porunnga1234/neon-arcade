@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NEON ARCADE — ブラウザで遊べる2本のゲーム</title>
-<meta name="description" content="インストール不要、スマホでもPCでも全画面で遊べるブラウザゲーム2本。ネオンの街をドリフトで逃げるか、グラップルで空島を飛び回るか。">
+<title>NEON ARCADE — ブラウザで遊べる4本のゲーム（3D新作2本）</title>
+<meta name="description" content="インストール不要、スマホでもPCでも全画面で遊べるブラウザゲーム4本。3Dの島々を滑空してクリスタルを集めるか、3Dアリーナを破壊し尽くすか。">
 <style>
 :root{
   --bg:#07080d; --ink:#f4f4f5; --muted:#a6a9b0; --faint:#6e7278;
@@ -183,16 +183,20 @@ footer{border-top:1px solid var(--hair);padding:26px 0 0;overflow:hidden}
     <a class="logo" href="./"><span class="dot"></span>NEON&nbsp;ARCADE</a>
     <div class="nav-links">
       <a href="#games">ゲーム一覧</a>
+      <a href="aurora-isles-3d.html">AURORA ISLES 3D</a>
+      <a href="smash-arena-3d.html">SMASH ARENA 3D</a>
       <a href="neon-drift-city.html">NEON DRIFT CITY</a>
       <a href="grapple-skyfall.html">GRAPPLE SKYFALL</a>
     </div>
   </nav>
   <div class="wrap hero-inner">
-    <span class="badge"><span class="dot"></span>BROWSER GAMES<span class="pill">2 TITLES</span></span>
-    <h1>自由に動き回れる<br><em>browser games</em> 2本。</h1>
-    <p class="lede">インストール不要、スマホでもPCでも全画面で遊べる。ネオンの街をドリフトで警察から逃げるか、グラップルで空島を飛び回るか。ベスト記録はこの端末に保存される。</p>
+    <span class="badge"><span class="dot"></span>BROWSER GAMES<span class="pill">4 TITLES ・ 3D NEW</span></span>
+    <h1>自由に動き回れる<br><em>browser games</em> 4本。</h1>
+    <p class="lede">インストール不要、スマホでもPCでも全画面で遊べる。新作3D2本が登場。島々を滑空してクリスタルを集めるか、ホバーマシンでアリーナを破壊し尽くすか。ベスト記録はこの端末に保存される。</p>
     <div class="hero-cta">
-      <a class="btn solid" href="neon-drift-city.html">🏎 NEON DRIFT CITY <span class="arr">→</span></a>
+      <a class="btn solid" href="aurora-isles-3d.html">✦ AURORA ISLES 3D <span class="arr">→</span></a>
+      <a class="btn" href="smash-arena-3d.html">💥 SMASH ARENA 3D <span class="arr">→</span></a>
+      <a class="btn" href="neon-drift-city.html">🏎 NEON DRIFT CITY <span class="arr">→</span></a>
       <a class="btn" href="grapple-skyfall.html">🪝 GRAPPLE SKYFALL <span class="arr">→</span></a>
     </div>
     <div class="scroll-hint"><span class="line"></span>SCROLL</div>
@@ -201,7 +205,7 @@ footer{border-top:1px solid var(--hair);padding:26px 0 0;overflow:hidden}
 
 <div class="wrap">
   <div class="stats reveal">
-    <div class="stat"><div class="v">2<small> 本</small></div><div class="k">GAMES</div></div>
+    <div class="stat"><div class="v">4<small> 本</small></div><div class="k">GAMES（3D×2）</div></div>
     <div class="stat"><div class="v">60<small> fps</small></div><div class="k">SMOOTH MOTION</div></div>
     <div class="stat"><div class="v">iOS<small> / PC</small></div><div class="k">PLATFORMS</div></div>
     <div class="stat"><div class="v">¥0</div><div class="k">INSTALL FREE</div></div>
@@ -211,12 +215,80 @@ footer{border-top:1px solid var(--hair);padding:26px 0 0;overflow:hidden}
     <div class="sec-head reveal">
       <div>
         <div class="eyebrow">LINEUP</div>
-        <h2 class="sec">今日はどっちで<br><em>遊ぶ？</em></h2>
+        <h2 class="sec">今日はどれで<br><em>遊ぶ？</em></h2>
       </div>
-      <p class="sec-note">どちらもタッチ操作に最適化済み。スティックと大きなボタンで、スマホでも気持ちよく動ける。プレビューは実際のゲームの動きを再現したアニメーション。</p>
+      <p class="sec-note">どれもタッチ操作に最適化済み。スティックと大きなボタン、同時押し対応でスマホでも気持ちよく動ける。新作2本はThree.jsの本格3D。プレビューはゲームの動きを再現したアニメーション。</p>
     </div>
 
     <div class="grid">
+
+      <!-- AURORA ISLES 3D -->
+      <article class="card reveal">
+        <div class="thumb">
+          <canvas id="prevAurora" aria-label="AURORA ISLES 3D プレビュー"></canvas>
+          <span class="tag live">3D NEW</span>
+        </div>
+        <div class="meta">
+          <div class="meta-top"><h3>AURORA ISLES 3D</h3><span class="genre">3D EXPLORE</span></div>
+          <p>3Dオープンワールドの島々を走って滑空。クリスタルを全部集め、ランドマークを巡る。昼から夕、夜のオーロラ、朝まで空が移り変わる。影と霧と水面まで本格3D。</p>
+          <div class="chips">
+            <span class="chip"><b>✦</b> クリスタル収集</span>
+            <span class="chip">滑空で島渡り</span>
+            <span class="chip">昼夜＋オーロラ</span>
+            <span class="chip">ランドマーク巡り</span>
+          </div>
+          <div class="controls">
+            <div><h4>スマホ</h4><ul>
+              <li><b>スティック</b> — 移動</li>
+              <li><b>JUMP / GLIDE長押し</b> — 跳ぶ・滑空</li>
+              <li><b>右ドラッグ</b> — カメラ回転</li>
+            </ul></div>
+            <div><h4>PC</h4><ul>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — 移動</li>
+              <li><kbd>Space</kbd> ジャンプ　<kbd>Shift</kbd> ダッシュ/滑空</li>
+              <li><b>マウスドラッグ</b> — カメラ</li>
+            </ul></div>
+          </div>
+          <div class="card-foot">
+            <div class="best">BEST TIME<span class="val none" id="bestAurora">未プレイ</span></div>
+            <a class="play" href="aurora-isles-3d.html">遊ぶ →</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- SMASH ARENA 3D -->
+      <article class="card reveal d1">
+        <div class="thumb">
+          <canvas id="prevSmash" aria-label="SMASH ARENA 3D プレビュー"></canvas>
+          <span class="tag live">3D NEW</span>
+        </div>
+        <div class="meta">
+          <div class="meta-top"><h3>SMASH ARENA 3D</h3><span class="genre">3D DESTRUCTION</span></div>
+          <p>夕景の3Dアリーナをホバーマシンで疾走。箱・樽・塔を体当たりで破壊してコンボを繋ぐ90秒タイムアタック。ジャンプ台で飛んで、金のターゲットを狙え。</p>
+          <div class="chips">
+            <span class="chip"><b>💥</b> 破壊コンボ</span>
+            <span class="chip">90秒タイムアタック</span>
+            <span class="chip">ジャンプ台＆滞空</span>
+            <span class="chip">金のターゲット</span>
+          </div>
+          <div class="controls">
+            <div><h4>スマホ</h4><ul>
+              <li><b>スティック</b> — 運転（オートアクセル）</li>
+              <li><b>BOOST / DRIFT / JUMP</b> ボタン</li>
+              <li><b>右ドラッグ</b> — カメラ回転</li>
+            </ul></div>
+            <div><h4>PC</h4><ul>
+              <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 矢印 — 運転</li>
+              <li><kbd>Shift</kbd> ブースト　<kbd>Space</kbd> ドリフト</li>
+              <li><kbd>J</kbd> ジャンプ</li>
+            </ul></div>
+          </div>
+          <div class="card-foot">
+            <div class="best">BEST SCORE<span class="val none" id="bestSmash">未プレイ</span></div>
+            <a class="play" href="smash-arena-3d.html">遊ぶ →</a>
+          </div>
+        </div>
+      </article>
       <!-- NEON DRIFT CITY -->
       <article class="card reveal">
         <div class="thumb">
@@ -309,7 +381,7 @@ footer{border-top:1px solid var(--hair);padding:26px 0 0;overflow:hidden}
       <div class="feat reveal"><div class="no">01</div><h3>スマホ最適化</h3>
         <p>フローティングスティックと大きなボタン、マルチタッチ対応。iPhoneの全画面でそのまま遊べる。</p></div>
       <div class="feat reveal d1"><div class="no">02</div><h3>気持ちいい操作</h3>
-        <p>コヨーテタイム、入力バッファ、ヒットストップ、画面シェイク。ゲームフィールの定番を全部入り。</p></div>
+        <p>コヨーテタイム、入力バッファ、ヒットストップ、画面シェイク、ダッシュジャンプ。ゲームフィールの定番を全部入り。</p></div>
       <div class="feat reveal d2"><div class="no">03</div><h3>ベスト記録</h3>
         <p>スコアとタイムは端末に自動保存。このページのカードにも表示されるので、更新したら一目で分かる。</p></div>
       <div class="feat reveal"><div class="no">04</div><h3>サウンド内蔵</h3>
@@ -321,8 +393,8 @@ footer{border-top:1px solid var(--hair);padding:26px 0 0;overflow:hidden}
 <footer>
   <div class="wrap">
     <div class="foot-row">
-      <span>NEON ARCADE — ブラウザゲーム2本</span>
-      <span><a href="neon-drift-city.html">NEON DRIFT CITY</a>　・　<a href="grapple-skyfall.html">GRAPPLE SKYFALL</a></span>
+      <span>NEON ARCADE — ブラウザゲーム4本</span>
+      <span><a href="aurora-isles-3d.html">AURORA ISLES 3D</a>　・　<a href="smash-arena-3d.html">SMASH ARENA 3D</a>　・　<a href="neon-drift-city.html">NEON DRIFT CITY</a>　・　<a href="grapple-skyfall.html">GRAPPLE SKYFALL</a></span>
       <span>スマホ：スティック＋ボタン　PC：キーボード＋マウス</span>
     </div>
     <div class="wordmark" aria-hidden="true">NEON ARCADE</div>
@@ -333,13 +405,20 @@ footer{border-top:1px solid var(--hair);padding:26px 0 0;overflow:hidden}
 /* best records from each game */
 (function(){
   function read(k){try{return parseFloat(localStorage.getItem(k))||0}catch(e){return 0}}
-  const drift=read('ndc_best'),swing=read('gs_best');
+  const drift=read('ndc_best'),swing=read('gs_best'),
+        aurora=read('aurora_isles_best'),smash=read('smash_arena_best');
   if(drift>0){const el=document.getElementById('bestDrift');
     el.classList.remove('none');
     el.innerHTML=Math.floor(drift).toLocaleString('ja-JP')+'<small> pt</small>';}
   if(swing>0){const el=document.getElementById('bestSwing');
     el.classList.remove('none');
     el.innerHTML=swing.toFixed(1)+'<small> s</small>';}
+  if(aurora>0){const el=document.getElementById('bestAurora');
+    el.classList.remove('none');
+    el.innerHTML=aurora.toFixed(1)+'<small> s</small>';}
+  if(smash>0){const el=document.getElementById('bestSmash');
+    el.classList.remove('none');
+    el.innerHTML=Math.floor(smash).toLocaleString('ja-JP')+'<small> pt</small>';}
 })();
 /* reveal on scroll */
 (function(){
@@ -628,8 +707,115 @@ function drawSwing(t){
   ctx.setLineDash([]);
 }
 
+
+/* ---------- preview: AURORA ISLES 3D (islands, glide, aurora) ---------- */
+const aurora={cv:document.getElementById('prevAurora'),on:false};
+function drawAurora(t){
+  const{ctx,w,h}=fitCanvas(aurora.cv);
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#0b1e3a');g.addColorStop(.55,'#1d4e5f');g.addColorStop(1,'#0a2e3a');
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){ctx.fillStyle='rgba(255,255,255,'+(.3+.6*Math.abs(Math.sin(t+i)))+')';
+    ctx.fillRect(hash(i+3)*w,hash(i+41)*h*.5,1.6,1.6);}
+  // aurora ribbons
+  for(let band=0;band<3;band++){
+    ctx.beginPath();
+    for(let x=0;x<=w;x+=14){
+      const y=h*(.12+band*.07)+Math.sin(x*.012+t*.7+band*1.7)*16+Math.sin(x*.03-t*.4)*6;
+      x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle=['rgba(64,255,170,.5)','rgba(64,200,255,.38)','rgba(180,120,255,.3)'][band];
+    ctx.lineWidth=15-band*3;ctx.lineCap='round';ctx.stroke();
+  }
+  // sea
+  ctx.fillStyle='#0d3a4d';ctx.fillRect(0,h*.78,w,h*.22);
+  ctx.strokeStyle='rgba(140,230,255,.35)';ctx.lineWidth=2;
+  for(let i=0;i<9;i++){const y=h*.8+i*h*.022,x=((hash(i+9)+t*.02)%1)*w;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+46,y);ctx.stroke();}
+  // islands (pseudo-3D cones with trees)
+  function isle(cx,cy,iw,seed){
+    ctx.fillStyle='#5b4636';ctx.beginPath();
+    ctx.moveTo(cx-iw/2,cy);ctx.lineTo(cx+iw/2,cy);ctx.lineTo(cx,cy+iw*.52);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#3fae6a';ctx.beginPath();ctx.ellipse(cx,cy,iw/2,iw*.13,0,0,TAU);ctx.fill();
+    ctx.fillStyle='#2c7a4b';ctx.beginPath();ctx.ellipse(cx,cy-2,iw*.36,iw*.09,0,0,TAU);ctx.fill();
+    for(let i=0;i<6;i++){const tx=cx+(hash(seed+i)-.5)*iw*.7,ty=cy-4-hash(seed+i+20)*iw*.05,s=iw*.09;
+      ctx.fillStyle='#6d4c41';ctx.fillRect(tx-1.5,ty-s*.5,3,s*.5);
+      ctx.fillStyle='#1f7a4d';ctx.beginPath();
+      ctx.moveTo(tx,ty-s*1.5);ctx.lineTo(tx-s*.55,ty-s*.35);ctx.lineTo(tx+s*.55,ty-s*.35);ctx.closePath();ctx.fill();}
+    // crystal
+    const bob=Math.sin(t*2.4+seed)*4;
+    ctx.save();ctx.translate(cx+iw*.18,cy-iw*.2+bob);ctx.rotate(.5);
+    ctx.fillStyle='#7df9ff';ctx.shadowColor='#7df9ff';ctx.shadowBlur=14;
+    ctx.fillRect(-5,-11,10,22);ctx.restore();
+  }
+  isle(w*.24,h*.66,w*.42,11);isle(w*.72,h*.56,w*.34,47);isle(w*.52,h*.82,w*.5,83);
+  // gliding character between islands
+  const u=(t*.14)%1,px=w*(.18+.64*u),py=h*.34+Math.sin(u*Math.PI)*-h*.1+Math.sin(t*3)*3;
+  ctx.save();ctx.translate(px,py);ctx.rotate(Math.sin(t*2)*.12);
+  ctx.fillStyle='rgba(255,120,90,.92)';ctx.beginPath(); // glide cape
+  ctx.moveTo(-4,-6);ctx.quadraticCurveTo(-40,-20,-52,2);ctx.quadraticCurveTo(-26,4,-4,6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffd54f';rr(ctx,-8,-14,16,26,7);ctx.fill();
+  ctx.fillStyle='#ffe0bd';ctx.beginPath();ctx.arc(3,-19,7,0,TAU);ctx.fill();
+  ctx.fillStyle='#2e7d6b';rr(ctx,-6,-28,17,8,4);ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,.4)';ctx.setLineDash([3,9]);ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(w*.18,h*.34);ctx.quadraticCurveTo(w*.5,h*.16,w*.82,h*.34);ctx.stroke();ctx.setLineDash([]);
+}
+
+/* ---------- preview: SMASH ARENA 3D (hover car smashing crates) ---------- */
+const smash={cv:document.getElementById('prevSmash'),on:false};
+function drawSmash(t){
+  const{ctx,w,h}=fitCanvas(smash.cv);
+  const g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#2a1a4e');g.addColorStop(.55,'#8c3a5e');g.addColorStop(.78,'#ff8a5c');g.addColorStop(1,'#3a2030');
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#ffd54f';ctx.beginPath();ctx.arc(w*.8,h*.3,30,0,TAU);ctx.fill();
+  // stands ring silhouette
+  ctx.fillStyle='rgba(20,12,34,.85)';
+  ctx.beginPath();ctx.ellipse(w/2,h*.62,w*.62,h*.3,0,Math.PI,TAU);ctx.fill();
+  for(let i=0;i<70;i++){const a=Math.PI+hash(i+7)*Math.PI;
+    ctx.fillStyle=['#ffd54f','#7df9ff','#ff8ab0','#fff'][i%4];
+    ctx.globalAlpha=.5+.5*Math.abs(Math.sin(t*3+i));
+    ctx.fillRect(w/2+Math.cos(a)*w*.55,h*.62+Math.sin(a)*h*.24,3,3);}
+  ctx.globalAlpha=1;
+  // arena floor (perspective ellipse + rings)
+  ctx.fillStyle='#241a38';ctx.beginPath();ctx.ellipse(w/2,h*.72,w*.58,h*.34,0,0,TAU);ctx.fill();
+  for(let i=1;i<=3;i++){ctx.strokeStyle=i===2?'rgba(255,230,0,.65)':'rgba(120,220,255,.4)';
+    ctx.lineWidth=2.4;ctx.beginPath();ctx.ellipse(w/2,h*.72,w*.58*i/3.4,h*.34*i/3.4,0,0,TAU);ctx.stroke();}
+  // crates, one exploding cyclically
+  function crate(x,y,s,col){ctx.fillStyle=col;rr(ctx,x-s/2,y-s,s,s,4);ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=2.4;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-s/2,y-s);ctx.lineTo(x+s/2,y);ctx.moveTo(x+s/2,y-s);ctx.lineTo(x-s/2,y);ctx.stroke();}
+  crate(w*.16,h*.78,34,'#a1662f');crate(w*.24,h*.8,28,'#b57a3a');crate(w*.84,h*.76,36,'#a1662f');
+  crate(w*.9,h*.82,26,'#7df9ff');
+  const boom=(t*.55)%1,bx=w*.66,by=h*.74;
+  if(boom<.72){crate(bx,by,40,'#c98a4b');}
+  else{const u=(boom-.72)/.28;
+    for(let i=0;i<16;i++){const a=hash(i+3)*TAU,d=u*(26+hash(i+9)*54);
+      ctx.save();ctx.translate(bx+Math.cos(a)*d,by-20+Math.sin(a)*d-u*u*16);
+      ctx.rotate(a+t*7);ctx.globalAlpha=1-u;
+      ctx.fillStyle=i%3?'#c98a4b':'#ffe082';ctx.fillRect(-5,-4,10,8);ctx.restore();}
+    ctx.globalAlpha=1;
+    ctx.font='850 17px system-ui';ctx.textAlign='center';ctx.fillStyle='#ffe600';
+    ctx.fillText('+コンボ!',bx,by-64-u*22);}
+  // hover car circling
+  const a=t*1.5,cx=w/2+Math.cos(a)*w*.3,cy=h*.74+Math.sin(a)*h*.15;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(1,.92);
+  ctx.fillStyle='rgba(0,229,255,.3)';ctx.beginPath();ctx.ellipse(0,10,44,9,0,0,TAU);ctx.fill();
+  const dir=Math.cos(a)>=0?1:-1;ctx.scale(dir,1);
+  const bg=ctx.createLinearGradient(0,-24,0,8);bg.addColorStop(0,'#ff2e88');bg.addColorStop(1,'#8e1450');
+  ctx.fillStyle=bg;rr(ctx,-40,-16,80,24,11);ctx.fill();
+  ctx.fillStyle='#b3e5fc';rr(ctx,-14,-28,34,17,8);ctx.fill();
+  ctx.fillStyle='#1a1030';rr(ctx,-46,-30,10,20,4);ctx.fill();ctx.fillRect(-46,-32,26,6);
+  ctx.fillStyle='#ffe600';ctx.beginPath();ctx.arc(38,-6,4.6,0,TAU);ctx.fill();
+  const fl=12+Math.sin(t*26)*6;
+  ctx.fillStyle='rgba(64,200,255,.9)';ctx.beginPath();
+  ctx.moveTo(-40,-10);ctx.lineTo(-40-fl,-3);ctx.lineTo(-40,4);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
 /* ---------- loop: draw only visible canvases ---------- */
-const scenes=[{o:hero,fn:drawHero},{o:drift,fn:drawDrift},{o:swing,fn:drawSwing}];
+const scenes=[{o:hero,fn:drawHero},{o:aurora,fn:drawAurora},{o:smash,fn:drawSmash},{o:drift,fn:drawDrift},{o:swing,fn:drawSwing}];
 const visIO=new IntersectionObserver(es=>{
   for(const e of es){
     const s=scenes.find(s=>s.o.cv===e.target);
