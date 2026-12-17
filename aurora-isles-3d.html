@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>AURORA ISLES 3D — 浮島を巡るクリスタル収集</title>
 <meta name="description" content="3Dオープンワールドの島々を走り、滑空してクリスタルを全部集めるブラウザゲーム。スマホでもPCでも遊べる。">
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
 <style>
 :root{
   --ink:#f4f4f5; --muted:#c9ccd4; --faint:#9aa0aa;
@@ -153,6 +150,42 @@ kbd{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(2
 }
 @media(pointer:fine){.touch-btns{display:none!important}}
 @media(prefers-reduced-motion:reduce){#loadText .spin{animation:none}}
+
+/* --- iPhone / small-screen fixes --- */
+.overlay{height:100%;height:100dvh;touch-action:pan-y}
+.sheet{max-height:calc(100dvh - 36px - var(--sat) - var(--sab));
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cta-row{position:sticky;bottom:-26px;z-index:2;margin:14px -30px -26px;padding:14px 30px calc(16px + var(--sab));
+  background:linear-gradient(180deg,rgba(8,11,17,0),rgba(8,11,17,.96) 34%)}
+body.is-touch .touch-btns:not([hidden]){display:flex!important}
+@media(pointer:coarse){
+  .controls>div:last-child{display:none}
+  .controls{grid-template-columns:1fr}
+  .controls>div+div{border-left:none;padding-left:0}
+}
+@media(max-height:720px){
+  .sheet{padding:18px 20px 16px}
+  h1{font-size:34px;margin:8px 0 6px}
+  .lede{font-size:13px;line-height:1.6}
+  .controls{margin:12px 0 2px}.controls li{line-height:1.75;font-size:12px}
+  .cta-row{bottom:-16px;margin:10px -20px -16px;padding:12px 20px calc(12px + var(--sab))}
+  .btn{padding:13px 24px;font-size:15px;flex:1;justify-content:center}
+  #rankBig{font-size:64px}
+  .result-stats>div{padding:10px 8px}
+}
+@media(max-height:480px){ /* landscape phones */
+  .lede{display:none}
+  h1{font-size:28px}
+  .controls li{line-height:1.6}
+  .touch-btns{bottom:calc(12px + var(--sab))}
+  #btnJump{width:76px;height:76px}#btnGlide{width:64px;height:64px;margin-bottom:36px}
+  #minimap{width:64px;height:64px}
+}
+@media(max-width:420px){
+  #mission{max-width:30vw}
+  .pill{font-size:12.5px;padding:6px 10px}
+  .icon-btn{width:34px;height:34px}
+}
 </style>
 </head>
 <body>
@@ -209,12 +242,12 @@ kbd{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(2
         </ul>
       </div>
     </div>
+    <div id="loadText"><span class="spin"></span><span id="loadMsg">島を生成中…（3Dライブラリ読み込み）</span></div>
     <div class="cta-row">
       <button class="btn solid" id="startBtn" disabled>冒険をはじめる →</button>
       <span class="best-line" id="bestLine">BEST —</span>
       <a class="btn" href="index.html">一覧へ</a>
     </div>
-    <div id="loadText"><span class="spin"></span><span id="loadMsg">島を生成中…（3Dライブラリ読み込み）</span></div>
   </div>
 </div>
 
@@ -277,20 +310,25 @@ function showFallback(){
   $('fallback').classList.add('show');
 }
 
-/* ---------- load Three.js (pinned) with timeout + fallback ---------- */
+/* ---------- load Three.js (pinned) with timeout + CDN fallback ---------- */
+if('ontouchstart' in window||navigator.maxTouchPoints>0)document.body.classList.add('is-touch');
 (async()=>{
+  const CDNS=[
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'https://unpkg.com/three@0.160.0/build/three.module.js',
+    'https://esm.sh/three@0.160.0'
+  ];
   let THREE=null;
-  try{
-    const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),14000));
-    THREE=await Promise.race([
-      import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
-      timeout
-    ]);
-  }catch(e){
-    console.error(e);
-    showFallback();
-    return;
+  for(let i=0;i<CDNS.length&&!THREE;i++){
+    if(i>0){const m=$('loadMsg');if(m)m.textContent='読み込みが遅いため、別の配信元から再試行中…（'+(i+1)+'/'+CDNS.length+'）';}
+    try{
+      THREE=await Promise.race([
+        import(CDNS[i]),
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))
+      ]);
+    }catch(e){ console.error(e); }
   }
+  if(!THREE){ showFallback(); return; }
   try{ init(THREE); }
   catch(e){ console.error(e); showFallback(); }
 })();
